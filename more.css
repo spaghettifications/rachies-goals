@@ -45,7 +45,7 @@ body[data-tab=exercise] #bills{display:none}
 .goal.done .g-fill{stroke:#0fab3c}
 .goal text{text-anchor:middle;font-weight:800;fill:#173d28}
 .big-n{font-size:58px;letter-spacing:-2px}.goal .big-n{fill:#7a3fd0}.big-w{font-size:17px}.goal .big-s{font-size:14px;fill:var(--soft)}
-.big-e{font-size:38px}.big-d{font-size:27px}.goal .big-d{fill:#0a7d2b}
+.big-e{font-size:38px}.big-d{font-size:25px}.goal .big-d{fill:#0a7d2b}
 @keyframes fillup{from{stroke-dashoffset:var(--from)}}
 select{font:inherit;font-size:19px;font-weight:600;width:100%;height:52px;margin-top:4px;padding:0 40px 0 14px;color:var(--ink);border:2px solid var(--line);border-radius:16px;-webkit-appearance:none;appearance:none;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231f6b3d' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 9l7 7 7-7'/%3E%3C/svg%3E") right 14px center/18px no-repeat}
 select:focus-visible{outline:3px solid var(--deep);outline-offset:2px}
