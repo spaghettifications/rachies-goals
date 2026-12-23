@@ -4,14 +4,15 @@
 {
 /* ---------- Easy things to change ---------- */
 const NAME = 'Rachie';
+const GOAL = 100;                     // miles a day, in hundredths of a mile
 const MOVES = [   // id, name, picture, color. Keep an id once it's in use, because saved workouts point to it.
   ['treadmill', 'Treadmill', '🏃‍♀️', '#ffc2e2'],
   ['walk', 'Walk Outside', '🌳', '#b9efbf'],
   ['hike', 'Hike', '🥾', '#ffd9a0'],
   ['other', 'Other', '🤸‍♀️', '#b8dcff']
 ];
-const QUICK = [15, 30, 45, 60];       // minutes she can tap instead of typing
-const PRIZE = '🏆💪';                 // on every day with a workout, the same as good weeks in Budgeting
+const QUICK = [25, 50, 75, 100];      // miles she can tap instead of typing, in hundredths
+const PRIZE = '🏆💪';                 // on every day that reaches the goal, the same as good weeks in Budgeting
 const FALLING = ['👟', '💪', '🏆', '💜', '⭐'];
 /* ------------------------------------------- */
 
@@ -34,22 +35,24 @@ const dayTitle = s => ({0: 'Today: ', 1: 'Yesterday: '}[gap(s, today())] || '') 
 const weekName = w => { const n = gap(w, weekOf(today())) / 7; return n === 0 ? 'This Week' : n === 1 ? 'Last Week' : n + ' Weeks Ago'; };
 
 /* ---------- Saved data: its own place on the phone, apart from the Budgeting items ----------
-   items: {id, type: 'workout', date, move (an id from MOVES), name, mins (0 if not given), updated, deleted} */
+   items: {id, type: 'workout', date, move (an id from MOVES), name, mi (hundredths of a mile), mins (0 if not given), updated, deleted} */
 const KEY = window.DEMO ? 'rachies-goals-exercise-demo' : 'rachies-goals-exercise-v1';
 const BUDGET = window.DEMO ? 'rachies-goals-demo' : 'rachies-goals-v1';
 let db = {items: {}, dirty: {}, link: '', synced: 0, oldScript: false};
 let saveFailed = false;
 try { db = {...db, ...JSON.parse(localStorage.getItem(KEY) || '{}')}; } catch (e) { saveFailed = true; }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(db)); saveFailed = false; } catch (e) { saveFailed = true; } }
-const loadDemo = () => { db = {...db, items: DEMO.workouts(), dirty: {}, week: DEMO.week}; save(); };
-if (window.DEMO && db.week !== DEMO.week) loadDemo();
+const loadDemo = () => { db = {...db, items: DEMO.workouts(), dirty: {}, week: DEMO.sample}; save(); };
+if (window.DEMO && db.week !== DEMO.sample) loadDemo();
 
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 const live = () => Object.values(db.items).filter(x => x.type === 'workout' && !x.deleted);
-const on = day => live().filter(x => x.date === day);
+const on = day => live().filter(x => x.date === day).sort((a, b) => a.id.localeCompare(b.id));
 const moveOf = x => MOVES.find(m => m[0] === x.move) || MOVES.at(-1);
-const minutes = list => list.reduce((n, x) => n + x.mins, 0);
-const totals = list => many(list.length, 'workout') + (minutes(list) ? `, ${many(minutes(list), 'minute')}` : '');
+const add = (list, key) => list.reduce((n, x) => n + (x[key] || 0), 0);
+const miles = n => String(n / 100);                                  // 80 -> '0.8'
+const mi = n => `${miles(n)} ${n === 100 ? 'mile' : 'miles'}`;
+const made = day => add(on(day), 'mi') >= GOAL;
 function put(x) {
   const stamp = Math.max(Date.now(), (db.items[x.id]?.updated || 0) + 1);
   db.items[x.id] = {...x, updated: stamp};
@@ -83,40 +86,52 @@ const BUDDY = {
   exercise: `<svg viewBox="0 0 140 120" aria-hidden="true"><ellipse cx="74" cy="113" rx="46" ry="5" fill="#0002"/><g fill="#fff"><circle class="dust" cx="12" cy="100" r="7"/><circle class="dust" style="animation-delay:-.45s" cx="18" cy="88" r="5"/></g><g class="hop"><path d="M22 26Q20 18 30 18H54Q62 18 64 26Q68 42 86 46L112 54Q132 60 132 82V90H20Q16 60 22 26Z" fill="#8f4be8" stroke="#4d1f96" stroke-width="5" stroke-linejoin="round"/><path d="M98 50Q100 72 131 78Q128 60 112 54Z" fill="#ff8fc8"/><path d="M14 86H134Q138 104 126 104H22Q12 104 14 86Z" fill="#fff" stroke="#4d1f96" stroke-width="5" stroke-linejoin="round"/><path d="M62 40l16-9M70 48l16-9M80 53l15-9" stroke="#fff" stroke-width="5" stroke-linecap="round"/><ellipse cx="55" cy="66" rx="29" ry="19" fill="#ffd93b"/>${FACE(55, 57)}</g></svg>`
 };
 function drawStart() {
-  const hour = new Date().getHours(), w = weekOf(today()), end = plus(w, 6), week = live().filter(x => weekOf(x.date) === w);
+  const hour = new Date().getHours(), w = weekOf(today()), end = plus(w, 6), todo = GOAL - add(on(today()), 'mi');
   /* The same sum as the Budgeting screen: groceries this week, out of $100. */
   const left = 10000 - Object.values(budgetData().entries || {}).reduce((n, e) => n + (!e.deleted && e.kind === 'g' && e.date >= w && e.date <= end ? e.cents : 0), 0);
   const cash = '$' + (Math.abs(left) / 100).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
   $('start').innerHTML = `<h1><img src="${HERE}logo.svg" alt="Rachie's Goals"></h1><p class="hi">${hour < 4 || hour >= 17 ? 'Good evening' : hour < 12 ? 'Good morning' : 'Good afternoon'}, ${NAME}!</p>${warnings()}
     <button class="tab budget" data-go="budget">${BUDDY.budget}<span><b>Budgeting</b><small class="${left < 0 ? 'over' : ''}">${cash} ${left < 0 ? 'over' : 'left'} this week</small></span></button>
-    <button class="tab exercise" data-go="exercise">${BUDDY.exercise}<span><b>Exercise</b><small>${week.length ? totals(week) + ' this week' : 'Ready when you are'}</small></span></button>${window.DEMO ? '<p class="demo">Demo</p>' : ''}`;
+    <button class="tab exercise" data-go="exercise">${BUDDY.exercise}<span><b>Exercise</b><small>${todo > 0 ? mi(todo) + ' left today' : `Mile done! ${PRIZE}`}</small></span></button>${window.DEMO ? '<p class="demo">Demo</p>' : ''}`;
 }
 
 /* ---------- Exercise ---------- */
 const TICK = '<span class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5 10 18 20 6"/></svg></span>';
-/* The four big buttons, for today on the main screen and for any day in its pop-up. */
-const moves = day => `<div class="moves">${MOVES.map(m => {
-  const x = on(day).find(y => moveOf(y) === m);
-  return `<button class="move${x ? ' did' : ''}" style="--m:${m[3]}" data-go="move" data-day="${day}" data-move="${m[0]}">${x ? TICK : ''}<i aria-hidden="true">${m[2]}</i>${esc(x ? x.name : m[1])}<small>${x ? (x.mins ? comma(x.mins) + ' min' : 'Done') : ''}</small></button>`;
-}).join('')}</div>`;
+/* The four big buttons, for today on the main screen and for any day in its pop-up. Each tap adds to the day. */
+const moves = day => `<div class="moves">${MOVES.map(m => `<button class="move" style="--m:${m[3]}" data-go="move" data-day="${day}" data-move="${m[0]}"><i aria-hidden="true">${m[2]}</i>${m[1]}</button>`).join('')}</div>`;
+/* What she has put in for a day. Tapping one changes or deletes it. */
+const entries = day => on(day).map(x => `<button class="entry" style="--m:${moveOf(x)[3]}" data-go="edit" data-id="${esc(x.id)}"><span>${moveOf(x)[2]} ${esc(x.name)}${x.mins ? `<small>${many(x.mins, 'minute')}</small>` : ''}</span><b>${miles(x.mi || 0)} mi</b></button>`).join('');
+/* The big circle. It starts from where it last was, so she sees it fill. */
+const LEN = 2 * Math.PI * 86;
+let shown = 0;
+function goal() {
+  const done = add(on(today()), 'mi'), left = GOAL - done, at = n => LEN * (1 - Math.min(1, n / GOAL)), from = at(shown);
+  shown = done;
+  const words = left > 0
+    ? `<text x="100" y="${done ? 106 : 112}" class="big-n">${miles(left)}</text><text x="100" y="${done ? 130 : 138}" class="big-w">${left === 100 ? 'mile' : 'miles'} left today</text>${done ? `<text x="100" y="150" class="big-s">${miles(done)} done</text>` : ''}`
+    : `<text x="100" y="84" class="big-e">${PRIZE}</text><text x="100" y="122" class="big-d">Mile done!</text><text x="100" y="146" class="big-w">${mi(done)} today</text>`;
+  return `<svg class="goal${left > 0 ? '' : ' done'}" viewBox="0 0 200 200" role="img" aria-label="${left > 0 ? `${mi(left)} left today` : `Mile done. ${mi(done)} today`}"><circle cx="100" cy="100" r="86" class="g-track"/><circle cx="100" cy="100" r="86" class="g-fill" transform="rotate(-90 100 100)" style="stroke-dasharray:${LEN};stroke-dashoffset:${at(done)};--from:${from};opacity:${done ? 1 : 0}"/>${words}</svg>`;
+}
 function weekCard(w) {
   const list = live().filter(x => weekOf(x.date) === w), short = {month: 'short', day: 'numeric'}, now = w === weekOf(today());
-  const days = Array.from({length: 7}, (_, i) => plus(w, i)).map(d => {
-    const did = on(d);
-    return `<button class="${did.length ? 'did' : ''}${d === today() ? ' today' : ''}${d === st.fresh ? ' pop-in' : ''}" data-go="day" data-day="${d}" aria-label="${say(d, {weekday: 'long', month: 'long', day: 'numeric'})}${did.length ? ', ' + totals(did) : ''}"${d > today() ? ' disabled' : ''}><small>${say(d, {weekday: 'short'})}</small>${toDate(d).getDate()}${did.length ? `${TICK}<u>${PRIZE}</u>` : ''}</button>`;
+  const week = Array.from({length: 7}, (_, i) => plus(w, i)), good = week.filter(made).length;
+  const days = week.map(d => {
+    const sum = add(on(d), 'mi'), full = sum >= GOAL;
+    return `<button class="${full ? 'did' : sum ? 'some' : ''}${d === today() ? ' today' : ''}${d === st.fresh ? ' pop-in' : ''}" style="--p:${Math.min(100, sum / GOAL * 100)}%" data-go="day" data-day="${d}" aria-label="${say(d, {weekday: 'long', month: 'long', day: 'numeric'})}${sum ? ', ' + mi(sum) + (full ? ', goal reached' : '') : ''}"${d > today() ? ' disabled' : ''}><small>${say(d, {weekday: 'short'})}</small>${toDate(d).getDate()}${full ? `${TICK}<u>${PRIZE}</u>` : ''}${sum ? `<em>${miles(sum)}</em>` : ''}</button>`;
   }).join('');
-  /* One bubble for each kind of workout, with its minutes for the week. */
+  /* One bubble for each kind of workout, with its miles for the week. */
   const kinds = new Map();
-  for (const x of list) { const k = x.name.toLowerCase(), was = kinds.get(k) || {x, mins: 0, n: 0}; kinds.set(k, {x, mins: was.mins + x.mins, n: was.n + 1}); }
-  const each = [...kinds.values()].sort((a, b) => b.mins - a.mins).map(({x, mins, n}) => `<span style="--m:${moveOf(x)[3]}">${moveOf(x)[2]} ${esc(x.name)} ${mins ? comma(mins) + ' min' : n + 'x'}</span>`).join('');
-  return `<section class="wkcard${now ? ' now' : ''}"><header><b>${weekName(w)}</b>${say(w, short)} - ${say(plus(w, 6), short)}</header><div class="cal">${days}</div><p class="sum">${list.length ? totals(list) : now ? 'No workouts yet' : 'No workouts'}</p>${each ? `<div class="did-list">${each}</div>` : ''}</section>`;
+  for (const x of list) { const k = x.name.toLowerCase(), was = kinds.get(k) || {x, mi: 0}; kinds.set(k, {x, mi: was.mi + (x.mi || 0)}); }
+  const each = [...kinds.values()].sort((a, b) => b.mi - a.mi).map(k => `<span style="--m:${moveOf(k.x)[3]}">${moveOf(k.x)[2]} ${esc(k.x.name)} ${miles(k.mi)} mi</span>`).join('');
+  const mins = add(list, 'mins');
+  return `<section class="wkcard${now ? ' now' : ''}"><header><b>${weekName(w)}</b>${say(w, short)} - ${say(plus(w, 6), short)}</header><div class="cal">${days}</div><p class="sum">${list.length ? `${mi(add(list, 'mi'))}${mins ? `, ${many(mins, 'minute')}` : ''}<small>${good ? `Goal reached on ${many(good, 'day')}` : ''}</small>` : now ? 'Nothing yet this week' : 'No workouts'}</p>${each ? `<div class="did-list">${each}</div>` : ''}</section>`;
 }
 function drawExercise() {
   const now = weekOf(today()), first = live().reduce((m, x) => x.date < m ? x.date : m, plus(now, -21));
   let weeks = '';
   for (let w = now; w >= weekOf(first); w = plus(w, -7)) weeks += weekCard(w);
   $('exercise').innerHTML = `<div class="bar"><div class="top"><button class="pill" data-go="start">Back</button><h2>Exercise</h2><span class="gap"></span></div></div>${warnings()}
-    <section class="ask"><h2>What did you do today?</h2>${moves(today())}</section>${weeks}`;
+    <section class="ask">${goal()}<h2>What did you do today?</h2>${moves(today())}${entries(today())}</section>${weeks}`;
 }
 function yay() {
   const box = document.createElement('div'); box.className = 'yay'; box.setAttribute('aria-hidden', 'true');
@@ -130,27 +145,30 @@ function yay() {
 /* ---------- Pop-ups ---------- */
 function pop(html) { $('pop').innerHTML = html; if (!$('pop').open) $('pop').showModal(); }
 let ed = null;   // the workout being added or changed
-function drawMinutes() {
-  const [id, name, icon] = MOVES.find(m => m[0] === ed.move);
-  pop(`<h2>${icon} ${name}</h2><p>${dayTitle(ed.date)}</p><form data-more="workout">
-    ${id === 'other' ? `<label for="m-name"><i>Optional</i><input id="m-name" autocomplete="off" autocapitalize="words" maxlength="60" placeholder="What was it?" value="${esc(ed.name === name ? '' : ed.name)}"></label>` : ''}
-    <label for="m-mins">How many minutes?<input id="m-mins" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="Like 30" value="${ed.mins || ''}"></label>
-    <div class="quick">${QUICK.map(n => `<button type="button" data-go="quick" data-n="${n}" aria-label="${n} minutes">${n}</button>`).join('')}</div>
+function drawWorkout() {
+  const [, name, icon] = MOVES.find(m => m[0] === ed.move), other = ed.move === 'other';
+  const how = other
+    ? `<label for="m-name"><i>Optional</i><input id="m-name" autocomplete="off" autocapitalize="words" maxlength="60" placeholder="What was it?" value="${esc(ed.name === name ? '' : ed.name)}"></label>
+      <label for="m-mi">About how far did it feel like? <em>*</em><select id="m-mi" aria-required="true"><option value="">Pick one</option>${Array.from({length: 10}, (_, i) => (i + 1) * 10).map(n => `<option value="${miles(n)}"${ed.mi === n ? ' selected' : ''}>${n === 100 ? '1 mile or more' : miles(n) + ' miles'}</option>`).join('')}</select></label>`
+    : `<label for="m-mi">How many miles? <em>*</em><input id="m-mi" inputmode="decimal" autocomplete="off" maxlength="5" placeholder="Like 0.5" value="${ed.mi ? miles(ed.mi) : ''}" aria-required="true"></label>
+      <div class="quick">${QUICK.map(n => `<button type="button" data-go="quick" data-n="${miles(n)}" aria-label="${mi(n)}">${miles(n)}</button>`).join('')}</div>`;
+  pop(`<h2>${icon} ${name}</h2><p>${dayTitle(ed.date)}</p><form data-more="workout">${how}
+    <label for="m-mins"><i>Minutes (optional)</i><input id="m-mins" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="Like 30" value="${ed.mins || ''}"></label>
     <p class="err" id="m-err" role="alert"></p>
     <div class="two">${ed.id ? '<button type="button" class="del" data-go="delete">Delete</button>' : '<button type="button" class="pill" data-go="close">Cancel</button>'}<button class="main s">Done</button></div>${ed.id ? '<button type="button" class="link" data-go="close">Cancel</button>' : ''}</form>`);
-  $('m-mins').focus();
+  if (!other) $('m-mi').focus();
 }
 
 /* ---------- Taps and typing ---------- */
 const go = {
   start() { open('start'); }, budget() { open('budget'); }, exercise() { open('exercise'); },
-  move(b) {
-    const {day, move} = b.dataset, was = on(day).find(x => moveOf(x)[0] === move);
-    ed = was ? {...was, move} : {type: 'workout', date: day, move, name: '', mins: 0};
-    drawMinutes();
+  move(b) { ed = {type: 'workout', date: b.dataset.day, move: b.dataset.move, name: '', mi: 0, mins: 0}; drawWorkout(); },
+  edit(b) { const x = db.items[b.dataset.id]; ed = {...x, move: moveOf(x)[0]}; drawWorkout(); },
+  day(b) {
+    const d = b.dataset.day, sum = add(on(d), 'mi');
+    pop(`<h2>${dayTitle(d)}</h2><p>${sum >= GOAL ? `${mi(sum)} ${PRIZE}` : sum ? `${mi(sum)} done, ${miles(GOAL - sum)} to go` : 'Nothing yet. What did you do?'}</p>${entries(d)}${moves(d)}<button class="link" data-go="close" style="width:100%;margin-top:8px">Close</button>`);
   },
-  day(b) { pop(`<h2>${dayTitle(b.dataset.day)}</h2>${moves(b.dataset.day)}<button class="link" data-go="close" style="width:100%;margin-top:8px">Close</button>`); },
-  quick(b) { $('m-mins').value = b.dataset.n; },
+  quick(b) { $('m-mi').value = b.dataset.n; },
   delete() { put({...ed, deleted: true}); $('pop').close(); draw(); },
   close() { $('pop').close(); }
 };
@@ -163,12 +181,15 @@ document.addEventListener('click', e => {
 document.addEventListener('submit', e => {
   if (e.target.dataset.more !== 'workout') return;
   e.preventDefault();
-  const text = $('m-mins').value.replace(/[,\s]/g, '');   // minutes can be left empty; the day still gets its check
-  if (text && !/^[1-9]\d{0,3}$/.test(text)) { $('m-err').textContent = 'Type the minutes, like 30.'; $('m-mins').focus(); return; }
-  const added = !ed.id, name = ed.move === 'other' && tidy($('m-name').value) || MOVES.find(m => m[0] === ed.move)[1];
-  put({...ed, id: ed.id || newId(), name, mins: +text});
+  const oops = (text, id) => { $('m-err').textContent = text; $(id).focus(); };
+  const far = $('m-mi').value.replace(/\s/g, ''), time = $('m-mins').value.replace(/[,\s]/g, '');
+  const dist = /^(\d{1,2}(\.\d*)?|\.\d+)$/.test(far) ? Math.round(parseFloat(far) * 100) : 0;
+  if (!dist) return oops(ed.move === 'other' ? 'Pick about how far it felt like.' : 'Type the miles, like 0.5.', 'm-mi');
+  if (time && !/^[1-9]\d{0,3}$/.test(time)) return oops('Type the minutes, like 30, or leave them empty.', 'm-mins');
+  const before = made(ed.date), name = ed.move === 'other' && tidy($('m-name').value) || MOVES.find(m => m[0] === ed.move)[1];
+  put({...ed, id: ed.id || newId(), name, mi: dist, mins: +time});
   $('pop').close();
-  if (added) { st.fresh = ed.date; yay(); }
+  if (!before && made(ed.date)) { st.fresh = ed.date; yay(); }   // the party is for reaching the mile
   draw(); st.fresh = '';
 });
 

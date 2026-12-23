@@ -44,7 +44,7 @@ function doPost(e) {
 
 // Exercise, on a tab of its own. The Data column is what the app reads back; the rest is for people.
 const TABS = {
-  Exercise: {types: ['workout'], head: ['Date', 'Workout', 'Minutes'], row: x => [x.date, x.name, x.mins || '']}
+  Exercise: {types: ['workout'], head: ['Date', 'Workout', 'Miles', 'Minutes'], row: x => [x.date, x.name, x.mi / 100, x.mins || '']}
 };
 function keepMore(sent, pull) {
   const all = [];
@@ -55,26 +55,26 @@ function keepMore(sent, pull) {
     let sheet = book.getSheetByName(name);
     if (!sheet) {
       sheet = book.insertSheet(name, book.getSheets().length);
-      sheet.getRange(1, 1, 1, 7).setValues([tab.head.concat(['Deleted', 'Id', 'Updated', 'Data'])]).setFontWeight('bold');
+      sheet.getRange(1, 1, 1, 8).setValues([tab.head.concat(['Deleted', 'Id', 'Updated', 'Data'])]).setFontWeight('bold');
       sheet.setFrozenRows(1);
     }
     const count = sheet.getLastRow() - 1;
-    const rows = count > 0 ? sheet.getRange(2, 1, count, 7).getValues() : [];
+    const rows = count > 0 ? sheet.getRange(2, 1, count, 8).getValues() : [];
     const at = {}, fresh = [];
-    rows.forEach((r, i) => { at[r[4]] = i; });
+    rows.forEach((r, i) => { at[r[5]] = i; });
     const write = (first, list) => {
-      const range = sheet.getRange(first, 1, list.length, 7);
-      range.setNumberFormats(list.map(() => ['@', '@', '0', '@', '@', '@', '@']));
+      const range = sheet.getRange(first, 1, list.length, 8);
+      range.setNumberFormats(list.map(() => ['@', '@', '0.0#', '0', '@', '@', '@', '@']));
       range.setValues(list.map(r => r.map(v => typeof v === 'string' && /^[=+']/.test(v) ? "'" + v : v)));
     };
     mine.forEach(x => {
       const row = tab.row(x).concat([x.deleted ? 'yes' : '', x.id, String(x.updated), JSON.stringify(x)]);
       const i = at[x.id];
       if (i === undefined) fresh.push(row);
-      else if (Number(rows[i][5]) < x.updated) { write(i + 2, [row]); rows[i] = row; }
+      else if (Number(rows[i][6]) < x.updated) { write(i + 2, [row]); rows[i] = row; }
     });
     if (fresh.length) write(rows.length + 2, fresh);
-    if (pull) rows.concat(fresh).forEach(r => { if (r[6]) all.push(JSON.parse(r[6])); });
+    if (pull) rows.concat(fresh).forEach(r => { if (r[7]) all.push(JSON.parse(r[7])); });
   });
   SpreadsheetApp.flush();
   return all;
