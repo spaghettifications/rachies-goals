@@ -1,7 +1,7 @@
 'use strict';
 {
 /* ---------- Easy things to change ---------- */
-const CHEER = "Good Job, Babe!";
+const PRIZE = '🏆💪';               // on every finished week at or under the goal
 const GOAL = 10000;                 // weekly grocery goal, in cents
 const STORES = ['Amazon', 'Costco', "Ridley's", 'Target', 'Walmart', 'WinCo'];   // always offered; stores she types are added to these
 const FIRST_WEEK = window.DEMO?.firstWeek || '2026-11-29';    // a Sunday
@@ -38,10 +38,10 @@ const weekName = w => {
 };
 const weekSpan = w => [w, plus(w, 6)].map(s => { const d = toDate(s); return d.toLocaleDateString('en-US', {month: 'short'}) + ' ' + ord(d.getDate()); }).join(' - ');
 const near = w => Math.abs(gap(w, weekOf(today()))) <= 7;   // this, last or next week
-function monthsOf(w) {   // 'December 2026', or 'Nov to Dec 2026' when a week has both
-  const a = toDate(w), b = toDate(plus(w, 6)), name = (d, o) => d.toLocaleDateString('en-US', o);
-  if (a.getMonth() === b.getMonth()) return name(a, {month: 'long', year: 'numeric'});
-  return `${name(a, a.getFullYear() === b.getFullYear() ? {month: 'short'} : {month: 'short', year: 'numeric'})} to ${name(b, {month: 'short', year: 'numeric'})}`;
+function weekDates(w) {   // 'December 13th - 19th, 2026', naming the second month or year only when it changes
+  const a = toDate(w), b = toDate(plus(w, 6)), month = d => d.toLocaleDateString('en-US', {month: 'long'});
+  const newYear = a.getFullYear() !== b.getFullYear(), newMonth = a.getMonth() !== b.getMonth();
+  return `${month(a)} ${ord(a.getDate())}${newYear ? ', ' + a.getFullYear() : ''} - ${newMonth ? month(b) + ' ' : ''}${ord(b.getDate())}, ${b.getFullYear()}`;
 }
 
 /* ---------- Saved data ---------- */
@@ -92,14 +92,9 @@ function storesOn(day) {
   return out;
 }
 
-/* ---------- Colour: solid steps, by dollars spent out of the goal ---------- */
-const STEPS = [   // [from this % of the goal, colour, words on top of it]
-  [0, '#00963a', '#fff'], [17, '#0fab3c', '#fff'], [34, '#2fb021', '#fff'],            // bright greens
-  [50, '#ffe100', '#173d28'], [60, '#ffd000', '#173d28'], [70, '#ffbf00', '#173d28'],  // bright yellows
-  [80, '#ff4a3d', '#fff'], [90, '#f01e2c', '#fff'], [100.001, '#d4001a', '#fff']       // bright reds, from $20 left
-];
-const step = cents => STEPS.findLast(x => cents / GOAL * 100 >= x[0]);
-const chip = cents => { const [, c, on] = step(cents); return `background:${c};color:${on}`; };
+/* ---------- Colour: green through exactly the goal, red past it ---------- */
+const GREEN = '#0fab3c', RED = '#f01e2c';
+const colour = cents => cents <= GOAL ? GREEN : RED;
 
 /* ---------- The face ---------- */
 const DROP = 'M0 0C6 9 7 12 7 15A7 7 0 0 1-7 15C-7 12-6 9 0 0Z';
@@ -161,9 +156,7 @@ const isNow = () => st.week === weekOf(today());
 
 function draw() {
   for (const v of ['home', 'add', 'weeks']) $(v).hidden = st.view !== v;
-  const [from, c, on] = step(weekSums(st.week).g), root = document.documentElement;
-  root.style.setProperty('--c', c); root.style.setProperty('--on', on);
-  root.classList.toggle('yellow', from >= 50 && from < 80);   // yellow words get a dark outline so they stay readable
+  document.documentElement.style.setProperty('--c', colour(weekSums(st.week).g));
   ({home: drawHome, add: drawAdd, weeks: drawWeeks})[st.view]();
 }
 function go(view) { st.view = view; draw(); if (view !== 'weeks') scrollTo(0, 0); }
@@ -236,7 +229,6 @@ function drawAdd() {
     ${daysWithItems().filter(d => d !== st.day).map(foldedDay).join('')}`;
 }
 
-const STAR = `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 5L63 34L95 38L71 60L78 92L50 76L22 92L29 60L5 38L37 34Z" fill="#ffd23c" stroke="#f0b90b" stroke-width="6" stroke-linejoin="round"/><circle cx="41" cy="48" r="4" fill="#6b4300"/><circle cx="59" cy="48" r="4" fill="#6b4300"/><path d="M38 58Q50 71 62 58" fill="none" stroke="#6b4300" stroke-width="4.5" stroke-linecap="round"/></svg>`;
 let seen = null;
 function drawWeeks() {
   const now = weekOf(today()), last = plus(now, 7 * 52);
@@ -245,12 +237,11 @@ function drawWeeks() {
     const s = weekSums(w), win = w < now && s.n > 0 && s.g <= GOAL;
     const long = [s.g, s.o, s.t].some(c => c >= 100000) ? ' long' : '';
     html += `<button class="week${w === now ? ' now' : w > now ? ' next' : ''}${win ? ' win' : ''}" data-act="week" data-week="${w}">
-      ${win ? `<div class="job">${STAR}${esc(CHEER)}</div>` : ''}
-      <div class="mo">${monthsOf(w)}${w === now ? '<em>This Week</em>' : w < now ? `<em class="ago">${weekName(w)}</em>` : ''}</div>
-      <div class="wd">${Array.from({length: 7}, (_, i) => plus(w, i)).map(d => `<span class="${d === today() ? 't' : ''}">${toDate(d).getDate()}</span>`).join('')}</div>
-      <div class="nums${long}"><div><b><i style="${chip(s.g)}">${money(s.g)}</i></b><span>Groceries</span></div><div><b>${money(s.o)}</b><span>Other</span></div><div><b>${money(s.t)}</b><span>Total</span></div></div></button>`;
+      ${w <= now ? `<div class="tags"><em class="${w < now ? 'ago' : ''}">${weekName(w)}</em>${win ? `<span class="prize" role="img" aria-label="Made the goal">${PRIZE}</span>` : ''}</div>` : ''}
+      <div class="mo">${weekDates(w)}</div>
+      <div class="nums${long}"><div><b><i style="background:${colour(s.g)}">${money(s.g)}</i></b><span>Groceries</span></div><div><b>${money(s.o)}</b><span>Other</span></div><div><b>${money(s.t)}</b><span>Total</span></div></div></button>`;
   }
-  $('weeks').innerHTML = `<div class="bar"><div class="top"><button class="pill" data-act="home">Back</button><button class="pill" data-act="tobackup">Backup</button></div><div class="wd">${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(d => `<span>${d}</span>`).join('')}</div></div>${html}<button class="main" id="jump" data-act="jump" hidden>Back to This Week</button>`;
+  $('weeks').innerHTML = `<div class="bar"><div class="top"><button class="pill" data-act="home">Back</button><button class="pill" data-act="tobackup">Backup</button></div></div>${html}<button class="main" id="jump" data-act="jump" hidden>Back to This Week</button>`;
   const here = $('weeks').querySelector('.now');
   seen?.disconnect();
   seen = new IntersectionObserver(([e]) => { if ($('jump')) $('jump').hidden = e.isIntersecting || st.view !== 'weeks'; });
