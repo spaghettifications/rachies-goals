@@ -408,5 +408,5 @@ const id = location.hash.match(/^#backup=([\w-]{20,})$/)?.[1];
 if (id && !db.backup && !window.DEMO) connect(`https://script.google.com/macros/s/${id}/exec`);
 draw(); sync();
 navigator.storage?.persist?.().catch(() => {});
-navigator.serviceWorker?.register(window.DEMO ? '../sw.js' : 'sw.js').catch(() => {});
+try { navigator.serviceWorker?.register(window.DEMO ? '../sw.js' : 'sw.js').catch(() => {}); } catch (e) { /* works without it, just not offline */ }
 }
