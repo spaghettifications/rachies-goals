@@ -1,6 +1,6 @@
 # Rachie's Goals
 
-A simple weekly grocery tracker that opens from an iPhone Home Screen. Groceries get $100 a week, Sunday to Saturday.
+A simple weekly grocery tracker and one mile a day exercise tracker that opens from an iPhone Home Screen. Groceries get $100 a week, Sunday to Saturday.
 
 - `index.html` is the blank version for real use.
 - `demo/` is the same app filled with sample weeks. It saves separately and never touches real items. "Start Demo Over" puts the samples back.
@@ -9,7 +9,7 @@ Both use the same `app.js` and `app.css`, so a change to the app shows up in bot
 
 ## Exercise
 
-The opening screen and Exercise are in `more.js` and `more.css`, with sample data in `demo/sample-more.js`. **Only the demo loads them for now.** To turn them on in the real app, add `more.css` after `app.css` and `more.js` after `app.js` in `index.html`, the same way `demo/index.html` does. Workouts save in their own place on the phone, apart from the Budgeting items. The goal is one mile a day, added up from every workout that day. The goal, the four workouts and the quick miles are at the top of `more.js`.
+The opening screen and Exercise are in `more.js` and `more.css`, with sample data in `demo/sample-more.js`. Workouts save in their own place on the phone, apart from the Budgeting items. The goal is one mile a day, added up from every workout that day. The goal, the four workouts and the quick miles are at the top of `more.js`.
 
 Backing workouts up needs the current `backup-script.gs` in the Google Sheet. If the script is already set up, paste the new one over it and save, then choose Deploy > Manage deployments > pencil > Version: New version > Deploy. That keeps the same link.
 
