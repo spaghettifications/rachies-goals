@@ -186,7 +186,7 @@ async function fetchFood(code) {
 function readProduct(p) {
   if (!p) return {};
   const n = p.nutriments || {}, pos = v => +v > 0 && isFinite(v) ? +v : 0;
-  const brand = String(p.brands || '').split(',')[0].trim(), title = String(p.product_name_en || p.product_name || '').trim();
+  const brand = String(p.brands || '').split(',')[0].trim(), title = String(p.product_name || p.product_name_en || '').trim();
   const name = tidy(title && brand && !title.toLowerCase().includes(brand.toLowerCase()) ? `${brand} ${title}` : title || brand);
   const ml = /^(ml|cl|l)$/i.test(p.serving_quantity_unit || p.product_quantity_unit || '');
   let k100 = pos(n['energy-kcal_100g']) || pos(n['energy_100g']) / 4.184, sg = pos(p.serving_quantity), sk = pos(n['energy-kcal_serving']);
