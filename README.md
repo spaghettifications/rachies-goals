@@ -13,7 +13,7 @@ The opening screen and Exercise are in `more.js` and `more.css`, with sample dat
 
 ## Kids
 
-New Word, Outside and Faith, every day. It is also in `more.js`, with its list at the top. Any one of the four Faith choices clears Faith. It is only in the demo until `KIDS` near the top of `more.js` is set to `true`.
+New Word, Outside and Faith, every day. It is also in `more.js`, with its list at the top. Any one of the four Faith choices clears Faith.
 
 ## Backing up Exercise and Kids
 

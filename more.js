@@ -13,7 +13,6 @@ const MOVES = [   // id, name, picture, color. Keep an id once it's in use, beca
 ];
 const QUICK = [25, 50, 75, 100];      // miles she can tap instead of typing, in hundredths
 const PRIZE = '🏆💪';                 // on every day that reaches the goal, the same as good weeks in Budgeting
-const KIDS = !!window.DEMO;           // Kids is only in the demo for now; true turns it on in the real app too
 const DAILY = [   // Kids: all of these are needed every day. id, name, picture, color, and the choices where any one is enough
   ['word', 'New Word', '🤟', '#b8dcff'],
   ['outside', 'Outside', '🌳', '#ffe08a'],
@@ -108,8 +107,8 @@ function drawStart() {
   const cash = '$' + (Math.abs(left) / 100).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
   $('start').innerHTML = `<h1><img src="${HERE}logo.svg" alt="Rachie's Goals"></h1><p class="hi">${hour < 4 || hour >= 17 ? 'Good evening' : hour < 12 ? 'Good morning' : 'Good afternoon'}, ${NAME}!</p>${warnings()}
     <button class="tab budget" data-go="budget">${BUDDY.budget}<span><b>Budgeting</b><small class="${left < 0 ? 'over' : ''}">${cash} ${left < 0 ? 'over' : 'left'} this week</small></span></button>
-    <button class="tab exercise" data-go="exercise">${BUDDY.exercise}<span><b>Exercise</b><small>${todo > 0 ? mi(todo) + ' left today' : `Mile done! ${PRIZE}`}</small></span></button>${KIDS ? `
-    <button class="tab kids" data-go="kids">${BUDDY.kids}<span><b>Kids</b><small>${count(today()) < DAILY.length ? `${count(today())} of ${DAILY.length} done today` : `All done! ${PRIZE}`}</small></span></button>` : ''}
+    <button class="tab exercise" data-go="exercise">${BUDDY.exercise}<span><b>Exercise</b><small>${todo > 0 ? mi(todo) + ' left today' : `Mile done! ${PRIZE}`}</small></span></button>
+    <button class="tab kids" data-go="kids">${BUDDY.kids}<span><b>Kids</b><small>${count(today()) < DAILY.length ? `${count(today())} of ${DAILY.length} done today` : `All done! ${PRIZE}`}</small></span></button>
     <div class="low">${window.DEMO ? '<p class="demo">Demo</p>' : ''}<button class="backup" data-act="tobackup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18 10.2 4 4 0 0 1 17.5 18M12 20v-8M9 14.5l3-3 3 3"/></svg>Backup Data</button></div>`;
 }
 
@@ -331,7 +330,7 @@ async function doSync() {   // 'ok', 'failed', or 'old' when the script in the s
 
 /* For Backup Data in app.js: how many things in each part are still waiting to be backed up. */
 const waiting = type => Object.keys(db.dirty).filter(id => db.items[id]?.type === type).length;
-window.Extra = {sync, draw, waiting: () => [['Exercise', waiting('workout')], ...(KIDS ? [['Kids', waiting('kid')]] : [])]};
+window.Extra = {sync, draw, waiting: () => [['Exercise', waiting('workout')], ['Kids', waiting('kid')]]};
 
 /* ---------- Start ---------- */
 function wake() {
