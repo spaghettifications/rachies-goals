@@ -34,26 +34,40 @@ body[data-tab=exercise] #bills{display:none}
 .move{position:relative;border-radius:24px;padding:12px 6px 14px;font-weight:800;font-size:18px;line-height:1.2;color:#1b2b20;background:var(--m);box-shadow:inset 0 -6px 0 #0000001f;transition:transform .15s;overflow-wrap:anywhere}
 .move:active{transform:scale(.94) rotate(-2deg)}
 .move i{display:block;font-style:normal;font-size:44px;line-height:1.15}
-.move small{display:block;font-size:15px;font-weight:700;min-height:21px}
-.move.did{outline:4px solid #0fab3c}
 .tick{display:grid;place-items:center;border-radius:50%;background:#0fab3c;width:30px;height:30px}
 .tick svg{width:70%}
-.move .tick{position:absolute;right:8px;top:8px}
+.entry{display:flex;width:100%;align-items:center;justify-content:space-between;gap:10px;background:var(--m);border-radius:16px;padding:6px 14px;margin-top:8px;min-height:48px;text-align:left;font-weight:700;line-height:1.2;color:#1b2b20}
+.entry span{overflow-wrap:anywhere}.entry small{display:block;font-size:14px;font-weight:600}.entry b{white-space:nowrap;font-size:19px}
+.moves+.entry{margin-top:14px}
+.goal{display:block;width:min(100%,270px);margin:2px auto 14px}
+.g-track{fill:#fff;stroke:#ece0fb;stroke-width:20}
+.g-fill{fill:none;stroke:#8f4be8;stroke-width:20;stroke-linecap:round;animation:fillup 1s cubic-bezier(.3,1.2,.5,1)}
+.goal.done .g-fill{stroke:#0fab3c}
+.goal text{text-anchor:middle;font-weight:800;fill:#173d28}
+.big-n{font-size:58px;letter-spacing:-2px}.goal .big-n{fill:#7a3fd0}.big-w{font-size:17px}.goal .big-s{font-size:14px;fill:var(--soft)}
+.big-e{font-size:38px}.big-d{font-size:27px}.goal .big-d{fill:#0a7d2b}
+@keyframes fillup{from{stroke-dashoffset:var(--from)}}
+select{font:inherit;font-size:19px;font-weight:600;width:100%;height:52px;margin-top:4px;padding:0 40px 0 14px;color:var(--ink);border:2px solid var(--line);border-radius:16px;-webkit-appearance:none;appearance:none;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231f6b3d' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 9l7 7 7-7'/%3E%3C/svg%3E") right 14px center/18px no-repeat}
+select:focus-visible{outline:3px solid var(--deep);outline-offset:2px}
 .wkcard{background:var(--card);border:3px solid var(--line);border-radius:26px;padding:10px 8px 12px;margin-top:14px}
 .wkcard.now{border-color:#a56bf0}
 .wkcard header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 6px 8px;font-weight:700}
 .wkcard header b{background:var(--mint);border-radius:99px;padding:3px 12px;font-size:16px}
 .wkcard.now header b{background:#7a3fd0;color:#fff}
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
-.cal button{display:flex;flex-direction:column;align-items:center;border-radius:14px;padding:4px 0 5px;min-height:92px;background:#f1f8f2;line-height:1.15;font-weight:800;font-size:17px}
+.cal button{display:flex;flex-direction:column;align-items:center;border-radius:14px;padding:4px 0 5px;min-height:108px;background:#f1f8f2;line-height:1.15;font-weight:800;font-size:17px}
 .cal small{font-size:12px;font-weight:600;color:var(--soft)}
 .cal .today{box-shadow:inset 0 0 0 3px #7a3fd0}
 .cal .did{background:#c9f3d2}
+/* Part of a mile fills the day from the bottom. */
+.cal .some{background:linear-gradient(to top,#dcc6fb var(--p),#f1f8f2 var(--p))}
+.cal em{font-style:normal;font-size:14px;margin-top:auto}
 .cal .tick{width:26px;height:26px;margin-top:3px}
 .cal u{text-decoration:none;font-size:min(14px,3.7vw);letter-spacing:-1px;margin-top:3px;white-space:nowrap}
 .cal :disabled{opacity:.4;cursor:default}
 .cal .pop-in{animation:popin .6s cubic-bezier(.3,1.8,.5,1)}
 .sum{text-align:center;font-size:18px;font-weight:800;margin-top:10px}
+.sum small{display:block;font-size:15px;font-weight:600;color:var(--soft)}
 .did-list{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:8px}
 .did-list span{background:var(--m);border-radius:99px;padding:3px 11px;font-size:15px;font-weight:700;overflow-wrap:anywhere}
 .pop .moves{margin-top:12px}
