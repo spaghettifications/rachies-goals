@@ -28,10 +28,19 @@ const WORDS = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight
 function dayTitle(s) {
   const n = gap(s, today());
   if (n === 0) return 'Today: ' + longDate(s);
-  if (weekOf(s) !== weekOf(today()) || n < 0) return longDate(s);
+  if (weekOf(s) !== weekOf(today())) return longDate(s);
+  if (n < 0) return (n === -1 ? 'Tomorrow' : `In ${WORDS[-n]} Days`) + ': ' + longDate(s);
   return (n === 1 ? 'Yesterday' : WORDS[n] + ' Days Ago') + ': ' + longDate(s);
 }
-const weeksAgo = w => { const n = gap(w, weekOf(today())) / 7; return n === 1 ? 'Last Week' : (WORDS[n] || n) + ' Weeks Ago'; };
+const weekName = w => {
+  const n = gap(w, weekOf(today())) / 7, far = WORDS[Math.abs(n)] || Math.abs(n);
+  return n === 0 ? 'This Week' : n === 1 ? 'Last Week' : n === -1 ? 'Next Week' : n > 0 ? far + ' Weeks Ago' : `In ${far} Weeks`;
+};
+function monthsOf(w) {   // 'December 2026', or 'Nov to Dec 2026' when a week has both
+  const a = toDate(w), b = toDate(plus(w, 6)), name = (d, o) => d.toLocaleDateString('en-US', o);
+  if (a.getMonth() === b.getMonth()) return name(a, {month: 'long', year: 'numeric'});
+  return `${name(a, a.getFullYear() === b.getFullYear() ? {month: 'short'} : {month: 'short', year: 'numeric'})} to ${name(b, {month: 'short', year: 'numeric'})}`;
+}
 
 /* ---------- Saved data ---------- */
 const KEY = window.DEMO ? 'rachies-goals-demo' : 'rachies-goals-v1';   // the demo never touches real items
@@ -91,14 +100,14 @@ function storesOn(day) {
   return out;
 }
 
-/* ---------- Colour: green to amber to red ---------- */
-const STOPS = [[0, 18, 160, 60], [42, 104, 160, 0], [60, 190, 138, 0], [76, 218, 112, 0], [90, 228, 80, 20], [100, 222, 44, 40], [150, 200, 10, 24]];
-function colour(cents) {
-  const p = clamp(cents / GOAL * 100, 0, 150);
-  let i = 1; while (STOPS[i][0] < p) i++;
-  const a = STOPS[i - 1], b = STOPS[i], k = (p - a[0]) / (b[0] - a[0]);
-  return `rgb(${[1, 2, 3].map(n => Math.round(a[n] + (b[n] - a[n]) * k)).join(',')})`;
-}
+/* ---------- Colour: solid steps, by dollars spent out of the goal ---------- */
+const STEPS = [   // [from this % of the goal, colour, words on top of it]
+  [0, '#00963a', '#fff'], [17, '#0fab3c', '#fff'], [34, '#2fb021', '#fff'],            // bright greens
+  [50, '#ffe100', '#173d28'], [60, '#ffd000', '#173d28'], [70, '#ffbf00', '#173d28'],  // bright yellows
+  [80, '#ff4a3d', '#fff'], [90, '#f01e2c', '#fff'], [100.001, '#d4001a', '#fff']       // bright reds, from $20 left
+];
+const step = cents => STEPS.findLast(x => cents / GOAL * 100 >= x[0]);
+const chip = cents => { const [, c, on] = step(cents); return `background:${c};color:${on}`; };
 
 /* ---------- The face ---------- */
 const DROP = 'M0 0C6 9 7 12 7 15A7 7 0 0 1-7 15C-7 12-6 9 0 0Z';
@@ -109,14 +118,16 @@ const drop = (x, y, i, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})
 function face(cents) {
   const p = cents / GOAL * 100, ink = '#173d28';
   if (cents <= GOAL) {
-    const w = clamp((p - 40) / 60);
+    const nervous = p >= 80, w = nervous ? .35 + .65 * clamp((p - 80) / 20) : 0;   // sweat starts at $20 left
     const eye = x => `<g class="blink"><ellipse cx="${x}" cy="84" rx="${7 + w}" ry="${10 + 2 * w}" fill="${ink}"/><circle cx="${x + 2.5}" cy="80" r="2.6" fill="#fff"/></g>`;
     const brow = w && `<g stroke="${ink}" stroke-width="4.5" stroke-linecap="round" opacity="${clamp(w * 2)}"><path d="M61 ${68 + 3 * w}L82 ${68 - 9 * w}M139 ${68 + 3 * w}L118 ${68 - 9 * w}"/></g>`;
     const y = 112, deep = 40 - 14 * w;
-    const mouth = w < .6
+    const mouth = !nervous
+      ? `<path d="M64 104Q100 113 136 104Q133 150 100 151Q67 150 64 104Z" fill="#5d1230" stroke="${ink}" stroke-width="5" stroke-linejoin="round"/><path d="M78 141Q100 122 122 141Q113 149 100 149Q87 149 78 141Z" fill="#ff7d92"/>`
+      : w < .6
       ? `<path d="M68 ${y}Q100 ${y + deep} 132 ${y}" fill="none" stroke="${ink}" stroke-width="7" stroke-linecap="round"/>`
       : `<path d="M66 ${y}Q100 ${y + 8} 134 ${y}Q130 ${y + 28} 100 ${y + 29}Q70 ${y + 28} 66 ${y}Z" fill="#fff" stroke="${ink}" stroke-width="5" stroke-linejoin="round"/><path d="M70 ${y + 14}q7.5 6 15 2t15 2t15-2t15-2M85 ${y + 5}v20M100 ${y + 5}v23M115 ${y + 5}v20" fill="none" stroke="${ink}" stroke-width="2.5"/>`;
-    const n = p > 88 ? 3 : p > 70 ? 2 : p > 50 ? 1 : 0;
+    const n = !nervous ? 0 : p >= 94 ? 3 : p >= 87 ? 2 : 1;
     return `<ellipse cx="54" cy="108" rx="10" ry="7" fill="#ff9dbb" opacity=".7"/><ellipse cx="146" cy="108" rx="10" ry="7" fill="#ff9dbb" opacity=".7"/>${brow || ''}${eye(74)}${eye(126)}${mouth}${[[146, 48], [50, 50], [158, 74]].slice(0, n).map((d, i) => drop(d[0], d[1], i)).join('')}`;
   }
   const t = clamp((p - 100) / 50), fire = p >= 150, r = 17 + 5 * t;
@@ -158,7 +169,9 @@ const isNow = () => st.week === weekOf(today());
 
 function draw() {
   for (const v of ['home', 'add', 'weeks']) $(v).hidden = st.view !== v;
-  document.documentElement.style.setProperty('--c', colour(weekSums(st.week).g));
+  const [from, c, on] = step(weekSums(st.week).g), root = document.documentElement;
+  root.style.setProperty('--c', c); root.style.setProperty('--on', on);
+  root.classList.toggle('yellow', from >= 50 && from < 80);   // yellow words get a dark outline so they stay readable
   ({home: drawHome, add: drawAdd, weeks: drawWeeks})[st.view]();
   const u = db.undo.at(-1), html = u && u.day === today() ? `<button class="undo pill" data-act="undo">Undo <span>${esc(u.what)}</span></button>` : '';
   document.querySelectorAll('.undo-slot').forEach(s => s.innerHTML = html);
@@ -171,10 +184,10 @@ function drawHome() {
   $('demo').hidden = !window.DEMO;
   $('demo').innerHTML = window.DEMO ? 'Demo with sample items<button class="link" data-act="reset">Start Demo Over</button>' : '';
   $('past').hidden = now;
-  $('past').innerHTML = now ? '' : `<div><b>${weeksAgo(st.week)}</b>${shortDate(st.week)} to ${shortDate(plus(st.week, 6))}</div><button class="pill" data-act="thisweek">This Week</button>`;
+  $('past').innerHTML = now ? '' : `<div><b>${weekName(st.week)}</b>${shortDate(st.week)} to ${shortDate(plus(st.week, 6))}</div><button class="pill" data-act="thisweek">This Week</button>`;
   $('sums').className = 'sums' + (now ? '' : ' one') + (w.t >= 100000 ? ' long' : '');
   $('sums').innerHTML = `<span></span><span class="d">Today</span><span>${now ? 'This Week' : 'Whole Week'}</span>` +
-    [['Groceries', 'g'], ['Other', 'o'], ['Total', 't']].map(([n, k]) => `<h2>${n}</h2><b class="${k} d">${money(d[k])}</b><b class="${k}">${money(w[k])}</b>`).join('');
+    [['Groceries', 'g'], ['Other', 'o'], ['Total', 't']].map(([n, k]) => `<h2>${n}</h2><b class="${k} d">${money(d[k])}</b><b>${k === 'g' ? `<i>${money(w[k])}</i>` : money(w[k])}</b>`).join('');
   const [a, b] = leftText(w.g);
   $('left').innerHTML = `<b>${a}</b>${b}`;
   drawRing($('ring'), w.g);
@@ -205,41 +218,46 @@ function addForm() {
     <button class="link" data-act="tax" style="margin-top:8px">Done here? Add the receipt's tax</button>`;
 }
 const picks = () => pastStores().filter(s => s.toLowerCase().includes(st.typed.trim().toLowerCase())).slice(0, 8).map(s => `<li><button type="button" data-act="pick" data-store="${esc(s)}">${esc(s)}</button></li>`).join('');
-const storeForm = () => `<section class="store"><form data-form="store" style="border:0"><label for="store">What Store Are You At?<input id="store" autocomplete="off" autocapitalize="words" enterkeyhint="done" maxlength="60" placeholder="Type a store" value="${esc(st.typed)}"></label><ul class="pick" id="picks">${picks()}</ul><button class="main s">Done</button></form></section>`;
+const askStore = () => st.day > today() ? 'What Store Are You Going To?' : st.day < today() ? 'What Store Were You At?' : 'What Store Are You At?';
+const storeForm = () => `<section class="store"><form data-form="store" style="border:0"><label for="store">${askStore()}<input id="store" autocomplete="off" autocapitalize="words" enterkeyhint="done" maxlength="60" placeholder="Type a store" value="${esc(st.typed)}"></label><ul class="pick" id="picks">${picks()}</ul><button class="main s">Done</button></form></section>`;
 
 function drawAdd() {
   const w = weekSums(st.week), [a, b] = leftText(w.g), stores = storesOn(st.day);
   if (!stores.some(s => same(s, st.store))) st.store = stores.at(-1) || '';
   const box = $('add');
   if (!box.firstChild) box.innerHTML = '<div class="bar"><button class="pill" data-act="home" id="add-back">Back</button><div class="mini"><span id="ml"></span><svg id="mr" class="ring" viewBox="0 0 200 200" role="img"></svg></div></div><div id="ab"></div>';
-  $('ml').innerHTML = `${a}<br>${b}`;
+  $('ml').innerHTML = `${a}<br><small>${b}</small>`;
   drawRing($('mr'), w.g);
   const isToday = st.day === today();
-  const chips = Array.from({length: 7}, (_, i) => plus(st.week, i)).map(d => `<button data-act="day" data-day="${d}" class="${d === st.day ? 'on' : ''}" aria-pressed="${d === st.day}" ${d > today() ? 'disabled' : ''}><small>${toDate(d).toLocaleDateString('en-US', {weekday: 'short'})}</small>${toDate(d).getDate()}</button>`).join('');
-  $('ab').innerHTML = `${isNow() ? '' : `<p style="font-weight:700;color:var(--soft);margin-top:8px">${weeksAgo(st.week)}</p>`}
+  const chips = Array.from({length: 7}, (_, i) => plus(st.week, i)).map(d => `<button data-act="day" data-day="${d}" class="${d === st.day ? 'on' : ''}" aria-pressed="${d === st.day}"><small>${toDate(d).toLocaleDateString('en-US', {weekday: 'short'})}</small>${toDate(d).getDate()}</button>`).join('');
+  $('ab').innerHTML = `${isNow() ? '' : `<p style="font-weight:700;color:var(--soft);margin-top:8px">${weekName(st.week)}</p>`}
     <h2 class="day">${dayTitle(st.day)}</h2>
     ${st.daysOpen ? `<div class="days">${chips}</div>` : '<button class="link" data-act="days">Different day?</button>'}
     ${stores.map(s => storeCard(st.day, s, !st.picking && same(s, st.store) ? addForm() : '')).join('')}
-    ${st.picking ? storeForm() : `<button class="big" data-act="newstore">${!stores.length ? 'What Store Are You At?' : isToday ? 'Going to Another Store Today?' : 'Add Another Store'}</button>`}
+    ${st.picking ? storeForm() : `<button class="big" data-act="newstore">${!stores.length ? askStore() : isToday ? 'Going to Another Store Today?' : 'Add Another Store'}</button>`}
     <div class="undo-slot" style="text-align:center;margin-top:12px"></div>
     ${daysWithItems().filter(d => d !== st.day).map(daySection).join('')}`;
 }
 
 const STAR = `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 5L63 34L95 38L71 60L78 92L50 76L22 92L29 60L5 38L37 34Z" fill="#ffd23c" stroke="#f0b90b" stroke-width="6" stroke-linejoin="round"/><circle cx="41" cy="48" r="4" fill="#6b4300"/><circle cx="59" cy="48" r="4" fill="#6b4300"/><path d="M38 58Q50 71 62 58" fill="none" stroke="#6b4300" stroke-width="4.5" stroke-linecap="round"/></svg>`;
+let seen = null;
 function drawWeeks() {
   const now = weekOf(today()), last = plus(now, 7 * 52);
-  let html = '', month = '';
+  let html = '';
   for (let w = FIRST_WEEK; w <= last; w = plus(w, 7)) {
-    const m = toDate(plus(w, 6)).toLocaleDateString('en-US', {month: 'long', year: 'numeric'});
-    if (m !== month) html += `<h2 class="month">${month = m}</h2>`;
     const s = weekSums(w), win = w < now && s.n > 0 && s.g <= GOAL;
     const long = [s.g, s.o, s.t].some(c => c >= 100000) ? ' long' : '';
-    html += `<button class="week${w === now ? ' now' : ''}${win ? ' win' : ''}" data-act="week" data-week="${w}" ${w > now ? 'disabled' : ''}>
+    html += `<button class="week${w === now ? ' now' : w > now ? ' next' : ''}${win ? ' win' : ''}" data-act="week" data-week="${w}">
       ${win ? `<div class="job">${STAR}${esc(CHEER)}</div>` : ''}
+      <div class="mo">${monthsOf(w)}${w === now ? '<em>This Week</em>' : ''}</div>
       <div class="wd">${Array.from({length: 7}, (_, i) => plus(w, i)).map(d => `<span class="${d === today() ? 't' : ''}">${toDate(d).getDate()}</span>`).join('')}</div>
-      <div class="nums${long}"><div><b style="color:${colour(s.g)}">${money(s.g)}</b><span>Groceries</span></div><div><b>${money(s.o)}</b><span>Other</span></div><div><b>${money(s.t)}</b><span>Total</span></div></div></button>`;
+      <div class="nums${long}"><div><b><i style="${chip(s.g)}">${money(s.g)}</i></b><span>Groceries</span></div><div><b>${money(s.o)}</b><span>Other</span></div><div><b>${money(s.t)}</b><span>Total</span></div></div></button>`;
   }
-  $('weeks').innerHTML = `<div class="bar"><div class="top"><button class="pill" data-act="home">Back</button><button class="pill" data-act="tobackup">Backup</button></div><div class="wd">${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(d => `<span>${d}</span>`).join('')}</div></div>${html}`;
+  $('weeks').innerHTML = `<div class="bar"><div class="top"><button class="pill" data-act="home">Back</button><button class="pill" data-act="tobackup">Backup</button></div><div class="wd">${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(d => `<span>${d}</span>`).join('')}</div></div>${html}<button class="main" id="jump" data-act="jump" hidden>Back to This Week</button>`;
+  const here = $('weeks').querySelector('.now');
+  seen?.disconnect();
+  seen = new IntersectionObserver(([e]) => { if ($('jump')) $('jump').hidden = e.isIntersecting || st.view !== 'weeks'; });
+  seen.observe(here);
 }
 
 /* ---------- Pop-ups ---------- */
@@ -274,6 +292,7 @@ function chooseStore(name) {
 const acts = {
   weeks() { st.view = 'weeks'; draw(); document.querySelector(`[data-week="${st.week}"]`)?.scrollIntoView({block: 'center'}); },
   home() { blank(); go('home'); },
+  jump() { document.querySelector('.week.now').scrollIntoView({block: 'center', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth'}); },
   thisweek() { st.week = weekOf(today()); go('home'); },
   week(b) { st.week = b.dataset.week; go('home'); },
   add() {

@@ -44,6 +44,8 @@ function entries() {
   if (dow >= 3) before.push([day(-2), 'Target']);
   if (before.length) { food(before, 4135); other(before[0], 2); }
   add(day(0), 'Walmart', 'g', 'Oranges', 700); add(day(0), 'Walmart', 'g', 'Oatmeal', 389); add(day(0), 'Walmart', 'o', 'Sponges', 347);
+  /* Next week: planned ahead. */
+  add(day(7 - dow), 'Costco', 'g', 'Party snacks', 1850); add(day(7 - dow), 'Costco', 'o', 'Paper plates', 649);
   return all;
 }
 window.DEMO = {firstWeek: day(-dow - 7 * PAST.length), week: day(-dow), entries};
