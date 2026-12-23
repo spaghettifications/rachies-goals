@@ -9,7 +9,7 @@ Both use the same `app.js` and `app.css`, so a change to the app shows up in bot
 
 ## Weather
 
-The background shows the current weather. The app asks for a location once, keeps a rough spot on the phone, and sends only that spot to [Open-Meteo](https://open-meteo.com/) (free for non-commercial use, no key). It can be turned off in View Weeks > Backup. All of it is in `weather.js`.
+The background shows the current weather. The app asks for a location once, keeps a rough spot on the phone, and sends only that spot to [Open-Meteo](https://open-meteo.com/) (free for non-commercial use, no key). It can be turned off in View Weeks > Backup Data. All of it is in `weather.js`.
 
 ## Put it on the iPhone
 
@@ -25,8 +25,8 @@ Every change is copied to a Google Sheet that only you can open.
 2. Replace what is there with everything in `backup-script.gs`, and save.
 3. Choose Deploy > New deployment > Web app. Set "Execute as" to **Me** and "Who has access" to **Anyone**. Deploy, and allow access when asked.
 4. Copy the web app link. It ends in `/exec`.
-5. In the app on the phone, go to View Weeks > Backup, paste the link and tap Turn On.
+5. In the app on the phone, go to View Weeks > Backup Data, paste the link and tap Turn On.
 
 That link is the key to the data, so never put it in this repository. Anyone who has it can read and add items.
 
-**New or lost phone:** open the app, paste the same link in View Weeks > Backup, and everything comes back.
+**New or lost phone:** open the app, paste the same link in View Weeks > Backup Data, and everything comes back.
