@@ -240,7 +240,7 @@ function drawWeeks() {
       <div class="mo">${weekDates(w)}</div>
       <div class="nums${long}"><div><b><i style="background:${colour(s.g)}">${money(s.g)}</i></b><span>Groceries</span></div><div><b>${money(s.o)}</b><span>Other</span></div><div><b>${money(s.t)}</b><span>Total</span></div></div></button>`;
   }
-  $('weeks').innerHTML = `<div class="bar"><div class="top"><button class="pill" data-act="home">Back</button><button class="pill" data-act="tobackup">Backup Data</button></div></div>${html}<button class="main" id="jump" data-act="jump" hidden>Back to This Week</button>`;
+  $('weeks').innerHTML = `<div class="bar"><div class="top"><button class="pill" data-act="home">Back</button></div></div>${html}<button class="main" id="jump" data-act="jump" hidden>Back to This Week</button>`;
   const here = $('weeks').querySelector('.now');
   seen?.disconnect();
   seen = new IntersectionObserver(([e]) => { if ($('jump')) $('jump').hidden = e.isIntersecting || st.view !== 'weeks'; });
@@ -254,11 +254,14 @@ function drawEdit() {
   openDialog(`<h2>${ed.kind === 't' ? 'Edit Tax' : 'Edit Item'}</h2><form data-form="edit">${ed.kind === 't' ? '' : kindButtons(ed.kind, 'ekind')}${moneyField('eamount', ed.amount, ed.kind === 't' ? 'Tax on the receipt' : 'Price')}${ed.kind === 't' ? TAXNOTE : nameField('ename', ed.name)}<p class="err" id="eerr" role="alert"></p><div class="two"><button type="button" class="del" data-act="delete">Delete</button><button class="main s">Save</button></div><button type="button" class="link" data-act="close">Cancel</button></form>`);
 }
 const wxRow = () => `<div class="wx"><h2>Weather</h2><p>${Weather.isOn() ? 'Your weather is showing in the background.' : 'The weather background is off.'}</p><button class="pill" data-act="${Weather.isOn() ? 'wxoff' : 'wxon'}">${Weather.isOn() ? 'Turn Weather Off' : 'Turn Weather On'}</button><p><a href="https://open-meteo.com/">Weather data by Open-Meteo.com</a></p></div>`;
+/* Backup Data opens from the opening screen (more.js) and covers every part of the app. window.Extra is more.js's share of it. */
 function drawBackup(msg = '') {
-  if (window.DEMO) return openDialog('<h2>Backup Data</h2><form><p>In the real app, this shows when everything was last backed up. The demo has nothing to back up.</p><button type="button" class="pill" data-act="close">Close</button></form>' + wxRow());
+  if (window.DEMO) return openDialog('<h2>Backup Data</h2><form><p>In the real app, this shows when Budgeting, Exercise and Kids were last backed up. The demo has nothing to back up.</p><button type="button" class="pill" data-act="close">Close</button></form>' + wxRow());
   const on = db.backup;
   const when = db.synced ? new Date(db.synced).toLocaleString('en-US', {weekday: 'long', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit'}) : '';
-  openDialog(`<h2>Backup Data</h2><form data-form="backup"><p>${on ? (when ? `Everything was last backed up ${when}.` : 'Backup is set up but has not gone through yet.') : 'Backup is not set up yet. Everything is saved on this phone only.'}</p>
+  const parts = [['Budgeting', Object.keys(db.dirty).length], ...(window.Extra?.waiting() || [])], late = parts.some(x => x[1]);
+  const list = on && when ? `<ul class="parts">${parts.map(([name, n]) => `<li><b>${name}</b><span class="${n ? 'late' : ''}">${n ? `${n} waiting` : 'Backed up'}</span></li>`).join('')}</ul>` : '';
+  openDialog(`<h2>Backup Data</h2><form data-form="backup"><p>${on ? (when ? (late ? `The last backup was ${when}. Some things are still waiting.` : `Everything was last backed up ${when}.`) : 'Backup is set up but has not gone through yet.') : 'Backup is not set up yet. Everything is saved on this phone only.'}</p>${list}
     <label for="blink">${on ? 'Backup link' : 'Paste the backup link'}<input id="blink" autocomplete="off" autocapitalize="none" spellcheck="false" value="${esc(on)}"></label>
     <p class="err" role="alert">${esc(msg)}</p><div class="two"><button type="button" class="pill" data-act="close">Close</button><button class="main s" style="background:var(--deep)">${on ? 'Back Up Now' : 'Turn On'}</button></div></form>` + wxRow());
 }
@@ -357,9 +360,9 @@ const forms = {
     const u = $('blink').value.trim();
     if (!okLink(u)) { drawBackup("That doesn't look like the backup link. It starts with https://script.google.com and ends with /exec."); return; }
     connect(u);
-    const ok = await sync();
-    if ($('blink')) drawBackup(ok ? '' : "Couldn't reach the backup. Check the signal and try again.");
-    if (ok) draw();
+    const [ok, rest] = await Promise.all([sync(), window.Extra?.sync() ?? 'ok']);
+    if ($('blink')) drawBackup(!ok || rest === 'failed' ? "Couldn't reach the backup. Check the signal and try again." : rest === 'old' ? 'The backup script in the Google Sheet needs its update.' : '');
+    if (ok) { draw(); window.Extra?.draw(); }
   }
 };
 document.addEventListener('submit', e => { e.preventDefault(); forms[e.target.dataset.form]?.(); });

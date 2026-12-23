@@ -1,6 +1,6 @@
 'use strict';
-/* The opening screen and Exercise. Budgeting is app.js, which knows nothing about this file.
-   Buttons here use data-go, because app.js answers every data-act. */
+/* The opening screen, Exercise and Kids. Budgeting is app.js, which knows nothing about this file.
+   Buttons here use data-go, because app.js answers every data-act. Backup Data is app.js's, so its button uses data-act. */
 {
 /* ---------- Easy things to change ---------- */
 const NAME = 'Rachie';
@@ -13,13 +13,27 @@ const MOVES = [   // id, name, picture, color. Keep an id once it's in use, beca
 ];
 const QUICK = [25, 50, 75, 100];      // miles she can tap instead of typing, in hundredths
 const PRIZE = '🏆💪';                 // on every day that reaches the goal, the same as good weeks in Budgeting
-const FALLING = ['👟', '💪', '🏆', '💜', '⭐'];
+const KIDS = !!window.DEMO;           // Kids is only in the demo for now; true turns it on in the real app too
+const DAILY = [   // Kids: all of these are needed every day. id, name, picture, color, and the choices where any one is enough
+  ['word', 'New Word', '🤟', '#b8dcff'],
+  ['outside', 'Outside', '🌳', '#ffe08a'],
+  ['faith', 'Faith', '🙏', '#dccbff', ['saint', 'scripture', 'teaching', 'faith-other']]
+];
+const ASK = {   // Kids: the things she taps. Keep an id once it's in use, because saved days point to it.
+  word: {name: 'New Word', icon: '🤟'},
+  outside: {name: 'Outside', icon: '🌳', ask: 'Where did you go?', hint: 'Like the zoo', quick: ['Backyard', 'Park']},
+  saint: {name: 'Saint of the Day', icon: '😇', ask: 'Which saint?', hint: 'Like St. Francis'},
+  scripture: {name: 'Scripture', icon: '📖', ask: 'Which passage?', hint: 'Like Psalm 23'},
+  teaching: {name: 'Teaching', icon: '💬', ask: 'What was it about?', hint: 'Like forgiveness'},
+  'faith-other': {name: 'Other', icon: '✨', ask: 'What was it?', hint: 'Like a family rosary', must: true}
+};
+const FALLING = {exercise: ['👟', '💪', '🏆', '💜', '⭐'], kids: ['🤟', '🌳', '🙏', '🧸', '⭐']};
 /* ------------------------------------------- */
 
 const HERE = new URL('.', document.currentScript.src).href;
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
-const tidy = s => s.trim().replace(/[\u2018\u2019]/g, "'").replace(/\s+/g, ' ').slice(0, 60);
+const tidy = (s, max = 60) => s.trim().replace(/[\u2018\u2019]/g, "'").replace(/\s+/g, ' ').slice(0, max);
 const comma = n => n.toLocaleString('en-US');
 const many = (n, word) => `${comma(n)} ${word}${n === 1 ? '' : 's'}`;
 
@@ -35,14 +49,15 @@ const dayTitle = s => ({0: 'Today: ', 1: 'Yesterday: '}[gap(s, today())] || '') 
 const weekName = w => { const n = gap(w, weekOf(today())) / 7; return n === 0 ? 'This Week' : n === 1 ? 'Last Week' : n + ' Weeks Ago'; };
 
 /* ---------- Saved data: its own place on the phone, apart from the Budgeting items ----------
-   items: {id, type: 'workout', date, move (an id from MOVES), name, mi (hundredths of a mile), mins (0 if not given), updated, deleted} */
+   items: {id, type: 'workout', date, move (an id from MOVES), name, mi (hundredths of a mile), mins (0 if not given), updated, deleted}
+   and {id, type: 'kid', date, what (an id from ASK), sign, spoken, note, updated, deleted}, one for each thing on each day */
 const KEY = window.DEMO ? 'rachies-goals-exercise-demo' : 'rachies-goals-exercise-v1';
 const BUDGET = window.DEMO ? 'rachies-goals-demo' : 'rachies-goals-v1';
 let db = {items: {}, dirty: {}, link: '', synced: 0, oldScript: false};
 let saveFailed = false;
 try { db = {...db, ...JSON.parse(localStorage.getItem(KEY) || '{}')}; } catch (e) { saveFailed = true; }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(db)); saveFailed = false; } catch (e) { saveFailed = true; } }
-const loadDemo = () => { db = {...db, items: DEMO.workouts(), dirty: {}, week: DEMO.sample}; save(); };
+const loadDemo = () => { db = {...db, items: {...DEMO.workouts(), ...DEMO.kids()}, dirty: {}, week: DEMO.sample}; save(); };
 if (window.DEMO && db.week !== DEMO.sample) loadDemo();
 
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -63,27 +78,28 @@ const budgetData = () => { try { return JSON.parse(localStorage.getItem(BUDGET) 
 
 /* ---------- Screens ---------- */
 const st = {tab: 'start', now: today(), fresh: ''};
-$('home').insertAdjacentHTML('beforebegin', '<main id="start" class="screen more" hidden></main><main id="exercise" class="screen more" hidden></main>');
+$('home').insertAdjacentHTML('beforebegin', '<main id="start" class="screen more" hidden></main><main id="exercise" class="screen more" hidden></main><main id="kids" class="screen more" hidden></main>');
 document.body.insertAdjacentHTML('beforeend', '<div id="fun" aria-hidden="true"></div><dialog id="pop" class="more pop"></dialog>');
 document.querySelector('#home h1').insertAdjacentHTML('beforeend', '<button id="to-start" data-go="start" aria-label="Back to the opening screen"><span><svg viewBox="0 0 24 24" fill="none" stroke="#1f6b3d" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"><path d="M3 11.5 12 4l9 7.5M6 10v10h12V10"/></svg></span></button>');
-$('fun').innerHTML = Array.from({length: 12}, (_, i) => {
+const rain = tab => Array.from({length: 12}, (_, i) => {
   const t = 12 + (i * 5) % 9;
-  return `<i style="--x:${(i * 37) % 92}%;--t:${t}s;--s:${(1.6 + (i % 5) * .35).toFixed(2)}s;animation-delay:-${(i * 7.3 % t).toFixed(1)}s"><span>${FALLING[i % FALLING.length]}</span></i>`;
+  return `<i style="--x:${(i * 37) % 92}%;--t:${t}s;--s:${(1.6 + (i % 5) * .35).toFixed(2)}s;animation-delay:-${(i * 7.3 % t).toFixed(1)}s"><span>${FALLING[tab][i % FALLING[tab].length]}</span></i>`;
 }).join('');
 
-function open(tab) { st.tab = tab; draw(); scrollTo(0, 0); if (tab === 'start') sync(); }
+function open(tab) { st.tab = tab; $('fun').innerHTML = FALLING[tab] ? rain(tab) : ''; draw(); scrollTo(0, 0); if (tab === 'start') sync(); }
 function draw() {
   document.body.dataset.tab = st.tab;
-  for (const t of ['start', 'exercise']) $(t).hidden = st.tab !== t;
-  ({start: drawStart, exercise: drawExercise})[st.tab]?.();
+  for (const t of ['start', 'exercise', 'kids']) $(t).hidden = st.tab !== t;
+  ({start: drawStart, exercise: drawExercise, kids: drawKids})[st.tab]?.();
 }
-const warnings = () => (saveFailed ? '<p class="note warn">This phone can\'t save right now, so new workouts may be lost.</p>' : '') +
-  (db.oldScript ? '<p class="note warn">Workouts are saved on this phone, but not backed up yet. The backup script in the Google Sheet needs its update.</p>' : '');
+const warnings = () => (saveFailed ? '<p class="note warn">This phone can\'t save right now, so anything new may be lost.</p>' : '') +
+  (db.oldScript ? '<p class="note warn">Everything is saved on this phone, but some of it is not backed up yet. The backup script in the Google Sheet needs its update.</p>' : '');
 
 const FACE = (x, y) => `<g class="blink" fill="#173d28"><ellipse cx="${x - 11}" cy="${y}" rx="4" ry="5.5"/><ellipse cx="${x + 11}" cy="${y}" rx="4" ry="5.5"/></g><path d="M${x - 12} ${y + 9}Q${x} ${y + 12} ${x + 12} ${y + 9}Q${x + 10} ${y + 24} ${x} ${y + 24}Q${x - 10} ${y + 24} ${x - 12} ${y + 9}Z" fill="#5d1230"/><path d="M${x - 6} ${y + 20}Q${x} ${y + 15} ${x + 6} ${y + 20}Q${x} ${y + 26} ${x - 6} ${y + 20}Z" fill="#ff7d92"/><g fill="#ff7fae" opacity=".7"><ellipse cx="${x - 21}" cy="${y + 9}" rx="5" ry="3.5"/><ellipse cx="${x + 21}" cy="${y + 9}" rx="5" ry="3.5"/></g>`;
 const BUDDY = {
   budget: `<svg viewBox="0 0 140 120" aria-hidden="true"><ellipse cx="70" cy="113" rx="40" ry="5" fill="#0002"/><g class="hop"><g fill="none" stroke="#2f8f45" stroke-width="6" stroke-linecap="round"><path d="M54 84v22h-8M86 84v22h8M14 56Q4 62 6 74"/><path class="wave" style="transform-origin:0 100%" d="M126 52Q136 42 134 28"/></g><rect x="12" y="20" width="116" height="68" rx="12" fill="#eafbe9" stroke="#2f8f45" stroke-width="5"/><rect x="21" y="29" width="98" height="50" rx="7" fill="none" stroke="#7fcf8d" stroke-width="3"/><g fill="#2f8f45" font-family="system-ui,sans-serif" font-weight="800" font-size="20"><text x="25" y="62">$</text><text x="103" y="62">$</text></g><circle cx="70" cy="54" r="29" fill="#ffd93b" stroke="#e0a90a" stroke-width="3"/>${FACE(70, 48)}</g></svg>`,
-  exercise: `<svg viewBox="0 0 140 120" aria-hidden="true"><ellipse cx="74" cy="113" rx="46" ry="5" fill="#0002"/><g fill="#fff"><circle class="dust" cx="12" cy="100" r="7"/><circle class="dust" style="animation-delay:-.45s" cx="18" cy="88" r="5"/></g><g class="hop"><path d="M22 26Q20 18 30 18H54Q62 18 64 26Q68 42 86 46L112 54Q132 60 132 82V90H20Q16 60 22 26Z" fill="#8f4be8" stroke="#4d1f96" stroke-width="5" stroke-linejoin="round"/><path d="M98 50Q100 72 131 78Q128 60 112 54Z" fill="#ff8fc8"/><path d="M14 86H134Q138 104 126 104H22Q12 104 14 86Z" fill="#fff" stroke="#4d1f96" stroke-width="5" stroke-linejoin="round"/><path d="M62 40l16-9M70 48l16-9M80 53l15-9" stroke="#fff" stroke-width="5" stroke-linecap="round"/><ellipse cx="55" cy="66" rx="29" ry="19" fill="#ffd93b"/>${FACE(55, 57)}</g></svg>`
+  exercise: `<svg viewBox="0 0 140 120" aria-hidden="true"><ellipse cx="74" cy="113" rx="46" ry="5" fill="#0002"/><g fill="#fff"><circle class="dust" cx="12" cy="100" r="7"/><circle class="dust" style="animation-delay:-.45s" cx="18" cy="88" r="5"/></g><g class="hop"><path d="M22 26Q20 18 30 18H54Q62 18 64 26Q68 42 86 46L112 54Q132 60 132 82V90H20Q16 60 22 26Z" fill="#8f4be8" stroke="#4d1f96" stroke-width="5" stroke-linejoin="round"/><path d="M98 50Q100 72 131 78Q128 60 112 54Z" fill="#ff8fc8"/><path d="M14 86H134Q138 104 126 104H22Q12 104 14 86Z" fill="#fff" stroke="#4d1f96" stroke-width="5" stroke-linejoin="round"/><path d="M62 40l16-9M70 48l16-9M80 53l15-9" stroke="#fff" stroke-width="5" stroke-linecap="round"/><ellipse cx="55" cy="66" rx="29" ry="19" fill="#ffd93b"/>${FACE(55, 57)}</g></svg>`,
+  kids: `<svg viewBox="0 0 140 120" aria-hidden="true"><ellipse cx="70" cy="113" rx="40" ry="5" fill="#0002"/><g class="hop"><g fill="#c98546" stroke="#7a4517" stroke-width="5"><path class="wave" style="transform-origin:0 100%" d="M104 82Q112 58 124 58Q136 64 126 80Q118 94 106 96Z" stroke-linejoin="round"/><circle cx="38" cy="24" r="15"/><circle cx="102" cy="24" r="15"/><path d="M34 78Q16 84 18 98Q28 106 42 94Z" stroke-linejoin="round"/><path d="M34 106Q28 74 70 74Q112 74 106 106Z" stroke-linejoin="round"/><ellipse cx="70" cy="48" rx="42" ry="37"/></g><g fill="#ffc9a3"><circle cx="38" cy="24" r="6"/><circle cx="102" cy="24" r="6"/></g><ellipse cx="70" cy="55" rx="28" ry="22" fill="#ffe9cf"/><path d="M58 92l12 7 12-7v15l-12-7-12 7Z" fill="#ff5f9e" stroke="#b3245f" stroke-width="3" stroke-linejoin="round"/>${FACE(70, 45)}</g></svg>`
 };
 function drawStart() {
   const hour = new Date().getHours(), w = weekOf(today()), end = plus(w, 6), todo = GOAL - add(on(today()), 'mi');
@@ -92,7 +108,9 @@ function drawStart() {
   const cash = '$' + (Math.abs(left) / 100).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
   $('start').innerHTML = `<h1><img src="${HERE}logo.svg" alt="Rachie's Goals"></h1><p class="hi">${hour < 4 || hour >= 17 ? 'Good evening' : hour < 12 ? 'Good morning' : 'Good afternoon'}, ${NAME}!</p>${warnings()}
     <button class="tab budget" data-go="budget">${BUDDY.budget}<span><b>Budgeting</b><small class="${left < 0 ? 'over' : ''}">${cash} ${left < 0 ? 'over' : 'left'} this week</small></span></button>
-    <button class="tab exercise" data-go="exercise">${BUDDY.exercise}<span><b>Exercise</b><small>${todo > 0 ? mi(todo) + ' left today' : `Mile done! ${PRIZE}`}</small></span></button>${window.DEMO ? '<p class="demo">Demo</p>' : ''}`;
+    <button class="tab exercise" data-go="exercise">${BUDDY.exercise}<span><b>Exercise</b><small>${todo > 0 ? mi(todo) + ' left today' : `Mile done! ${PRIZE}`}</small></span></button>${KIDS ? `
+    <button class="tab kids" data-go="kids">${BUDDY.kids}<span><b>Kids</b><small>${count(today()) < DAILY.length ? `${count(today())} of ${DAILY.length} done today` : `All done! ${PRIZE}`}</small></span></button>` : ''}
+    <div class="low">${window.DEMO ? '<p class="demo">Demo</p>' : ''}<button class="backup" data-act="tobackup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18 10.2 4 4 0 0 1 17.5 18M12 20v-8M9 14.5l3-3 3 3"/></svg>Backup Data</button></div>`;
 }
 
 /* ---------- Exercise ---------- */
@@ -112,9 +130,21 @@ function goal() {
     : `<text x="100" y="84" class="big-e">${PRIZE}</text><text x="100" y="122" class="big-d">Mile done!</text><text x="100" y="146" class="big-w">${mi(done)}</text>`;
   return `<svg class="goal${left > 0 ? '' : ' done'}" viewBox="0 0 200 200" role="img" aria-label="${left > 0 ? `${mi(left)} left today` : `Mile done. ${mi(done)} today`}"><circle cx="100" cy="100" r="86" class="g-track"/><circle cx="100" cy="100" r="86" class="g-fill" transform="rotate(-90 100 100)" style="stroke-dasharray:${LEN};stroke-dashoffset:${at(done)};--from:${from};opacity:${done ? 1 : 0}"/>${words}</svg>`;
 }
+/* A week's bubble on a calendar, and the list of them from this week back to the first one used. */
+const daysOf = w => Array.from({length: 7}, (_, i) => plus(w, i));
+function weekFrame(w, days, below) {
+  const short = {month: 'short', day: 'numeric'};
+  return `<section class="wkcard${w === weekOf(today()) ? ' now' : ''}"><header><b>${weekName(w)}</b>${say(w, short)} - ${say(plus(w, 6), short)}</header><div class="cal">${days}</div>${below}</section>`;
+}
+function allWeeks(list, card) {
+  const now = weekOf(today()), first = list.reduce((m, x) => x.date < m ? x.date : m, plus(now, -21));
+  let weeks = '';
+  for (let w = now; w >= weekOf(first); w = plus(w, -7)) weeks += card(w);
+  return weeks;
+}
 function weekCard(w) {
-  const list = live().filter(x => weekOf(x.date) === w), short = {month: 'short', day: 'numeric'}, now = w === weekOf(today());
-  const week = Array.from({length: 7}, (_, i) => plus(w, i)), good = week.filter(made).length;
+  const list = live().filter(x => weekOf(x.date) === w), now = w === weekOf(today());
+  const week = daysOf(w), good = week.filter(made).length;
   const days = week.map(d => {
     const sum = add(on(d), 'mi'), full = sum >= GOAL;
     return `<button class="${full ? 'did' : sum ? 'some' : ''}${d === today() ? ' today' : ''}${d === st.fresh ? ' pop-in' : ''}" style="--p:${Math.min(100, sum / GOAL * 100)}%" data-go="day" data-day="${d}" aria-label="${say(d, {weekday: 'long', month: 'long', day: 'numeric'})}${sum ? ', ' + mi(sum) + (full ? ', goal reached' : '') : ''}"${d > today() ? ' disabled' : ''}><small>${say(d, {weekday: 'short'})}</small>${toDate(d).getDate()}${full ? `${TICK}<u>${PRIZE}</u>` : ''}${sum ? `<em>${miles(sum)}</em>` : ''}</button>`;
@@ -124,22 +154,81 @@ function weekCard(w) {
   for (const x of list) { const k = x.name.toLowerCase(), was = kinds.get(k) || {x, mi: 0}; kinds.set(k, {x, mi: was.mi + (x.mi || 0)}); }
   const each = [...kinds.values()].sort((a, b) => b.mi - a.mi).map(k => `<span style="--m:${moveOf(k.x)[3]}">${moveOf(k.x)[2]} ${esc(k.x.name)} ${miles(k.mi)} mi</span>`).join('');
   const mins = add(list, 'mins');
-  return `<section class="wkcard${now ? ' now' : ''}"><header><b>${weekName(w)}</b>${say(w, short)} - ${say(plus(w, 6), short)}</header><div class="cal">${days}</div><p class="sum">${list.length ? `${mi(add(list, 'mi'))}${mins ? `, ${many(mins, 'minute')}` : ''}<small>${good ? `Goal reached on ${many(good, 'day')}` : ''}</small>` : now ? 'Nothing yet this week' : 'No workouts'}</p>${each ? `<div class="did-list">${each}</div>` : ''}</section>`;
+  return weekFrame(w, days, `<p class="sum">${list.length ? `${mi(add(list, 'mi'))}${mins ? `, ${many(mins, 'minute')}` : ''}<small>${good ? `Goal reached on ${many(good, 'day')}` : ''}</small>` : now ? 'Nothing yet this week' : 'No workouts'}</p>${each ? `<div class="did-list">${each}</div>` : ''}`);
 }
 function drawExercise() {
-  const now = weekOf(today()), first = live().reduce((m, x) => x.date < m ? x.date : m, plus(now, -21));
-  let weeks = '';
-  for (let w = now; w >= weekOf(first); w = plus(w, -7)) weeks += weekCard(w);
   $('exercise').innerHTML = `<div class="bar"><div class="top"><button class="pill" data-go="start">Back</button><h2>Exercise</h2><span class="gap"></span></div></div>${warnings()}
-    <section class="ask">${goal()}<h2>What did you do today?</h2>${moves(today())}${entries(today())}</section>${weeks}`;
+    <section class="ask">${goal()}<h2>What did you do today?</h2>${moves(today())}${entries(today())}</section>${allWeeks(live(), weekCard)}`;
 }
-function yay() {
+function yay(bits) {
   const box = document.createElement('div'); box.className = 'yay'; box.setAttribute('aria-hidden', 'true');
   box.innerHTML = Array.from({length: 26}, (_, i) => {
     const a = i / 26 * 2 * Math.PI, far = 120 + (i * 53) % 170;
-    return `<i style="--dx:${Math.round(Math.cos(a) * far)}px;--dy:${Math.round(Math.sin(a) * far * 1.3)}px;--r:${(i * 97) % 360 - 180}deg;--z:${22 + (i * 7) % 20}px">${['🏆', '💪', '🎉', '💜', '⭐'][i % 5]}</i>`;
+    return `<i style="--dx:${Math.round(Math.cos(a) * far)}px;--dy:${Math.round(Math.sin(a) * far * 1.3)}px;--r:${(i * 97) % 360 - 180}deg;--z:${22 + (i * 7) % 20}px">${bits[i % bits.length]}</i>`;
   }).join('');
   document.body.append(box); setTimeout(() => box.remove(), 1600);
+}
+
+/* ---------- Kids: New Word, Outside and Faith, every day ---------- */
+const kidId = (day, what) => `kid-${day}-${what}`;
+const kid = (day, what) => { const x = db.items[kidId(day, what)]; return x && !x.deleted ? x : null; };
+const liveKids = () => Object.values(db.items).filter(x => x.type === 'kid' && !x.deleted);
+const done = (day, t) => (t[4] || [t[0]]).some(what => kid(day, what));
+const count = day => DAILY.filter(t => done(day, t)).length;
+const wrote = x => [x.sign && `Sign: ${x.sign}`, x.spoken && `Spoken: ${x.spoken}`, x.note].filter(Boolean).map(esc).join('<br>');
+/* The three things for a day, on the main screen and in any day's pop-up. Each turns green when it's done. */
+function checks(day) {
+  const button = (what, look) => {
+    const a = ASK[what], x = kid(day, what);
+    return `<button class="${look}${x ? ' ok' : ''}" data-go="kid" data-day="${day}" data-what="${what}" aria-label="${a.name}${x ? ', done' : ''}"><i aria-hidden="true">${a.icon}</i><span>${a.name}${x && wrote(x) ? `<small>${wrote(x)}</small>` : ''}</span>${x ? TICK : look === 'check' ? '<span class="tick empty"></span>' : ''}</button>`;
+  };
+  return `<div class="checks">${DAILY.map(t => t[4]
+    ? `<div class="group${done(day, t) ? ' ok' : ''}" style="--m:${t[3]}"><h3><i aria-hidden="true">${t[2]}</i><span>${t[1]}<small>${done(day, t) ? 'Done for the day!' : 'Pick any one'}</small></span>${done(day, t) ? TICK : '<span class="tick empty"></span>'}</h3><div>${t[4].map(what => button(what, 'choice')).join('')}</div></div>`
+    : `<div style="--m:${t[3]}">${button(t[0], 'check')}</div>`).join('')}</div>`;
+}
+const progress = day => { const n = count(day); return n === DAILY.length ? `All done! ${PRIZE}` : `${n} of ${DAILY.length} done`; };
+function kidWeek(w) {
+  const week = daysOf(w), good = week.filter(d => count(d) === DAILY.length).length, now = w === weekOf(today());
+  const days = week.map(d => {
+    const n = count(d), full = n === DAILY.length, names = DAILY.filter(t => done(d, t));
+    return `<button class="${full ? 'did' : n ? 'some' : ''}${d === today() ? ' today' : ''}${d === st.fresh ? ' pop-in' : ''}" style="--p:${n / DAILY.length * 100}%" data-go="kidday" data-day="${d}" aria-label="${say(d, {weekday: 'long', month: 'long', day: 'numeric'})}${n ? `, ${full ? 'all done' : names.map(t => t[1]).join(' and ') + ' done'}` : ''}"${d > today() ? ' disabled' : ''}><small>${say(d, {weekday: 'short'})}</small>${toDate(d).getDate()}${full ? `${TICK}<u>${PRIZE}</u>` : names.map(t => `<s>${t[2]}</s>`).join('')}</button>`;
+  }).join('');
+  const each = DAILY.map(t => [t, week.filter(d => done(d, t)).length]).filter(x => x[1]).map(([t, n]) => `<span style="--m:${t[3]}">${t[2]} ${t[1]} ${many(n, 'day')}</span>`).join('');
+  /* The words from the week, so they're easy to go back over with the kids. */
+  const words = [...new Map(week.map(d => kid(d, 'word')).filter(Boolean).flatMap(x => [x.sign, x.spoken]).filter(Boolean).map(s => [s.toLowerCase(), s])).values()];
+  return weekFrame(w, days, `<p class="sum">${good ? `All done on ${many(good, 'day')}` : each ? 'No full days yet' : now ? 'Nothing yet this week' : 'Nothing this week'}</p>${each ? `<div class="did-list">${each}</div>` : ''}${words.length ? `<p class="words"><b>Words learned</b>${words.map(esc).join(', ')}</p>` : ''}`);
+}
+function drawKids() {
+  $('kids').innerHTML = `<div class="bar"><div class="top"><button class="pill" data-go="start">Back</button><h2>Kids</h2><span class="gap"></span></div></div>${warnings()}
+    <section class="ask"><h2>What did you do today?</h2><p class="prog" role="status">${progress(today())}</p>${checks(today())}</section>${allWeeks(liveKids(), kidWeek)}`;
+}
+function kidDay(day) {
+  pop(`<h2>${dayTitle(day)}</h2><p class="prog">${progress(day)}</p>${checks(day)}<button class="link" data-go="close" style="width:100%;margin-top:8px">Close</button>`);
+}
+let kd = null;   // the thing being checked off or changed, and if she came from a day's pop-up
+function drawKid() {
+  const a = ASK[kd.what], was = kid(kd.date, kd.what), x = was || {};
+  const box = (id, label, hint, value) => `<label for="${id}">${label}<input id="${id}" autocomplete="off" autocapitalize="words" maxlength="120" placeholder="${hint}" value="${esc(value)}"></label>`;
+  const how = kd.what === 'word'
+    ? `<p>Type the sign, the spoken words, or both.</p>${box('k-sign', 'Sign language word', 'Like Thank you', x.sign)}${box('k-spoken', 'Spoken words', 'Like apple, river', x.spoken)}`
+    : `${box('k-note', a.must ? `${a.ask} <em>*</em>` : `${a.ask} <i>(optional)</i>`, a.hint, x.note)}${a.quick ? `<div class="quick two">${a.quick.map(n => `<button type="button" data-go="kidquick" data-n="${n}">${n}</button>`).join('')}</div>` : ''}`;
+  pop(`<h2>${a.icon} ${a.name}</h2><p>${dayTitle(kd.date)}</p><form data-more="kid">${how}
+    <p class="err" id="m-err" role="alert"></p>
+    <div class="two">${was ? '<button type="button" class="del" data-go="kidundo">Uncheck</button>' : '<button type="button" class="pill" data-go="kidback">Cancel</button>'}<button class="main s">Done</button></div>${was ? '<button type="button" class="link" data-go="kidback">Cancel</button>' : ''}</form>`);
+  if (kd.what === 'word' || a.must) $(kd.what === 'word' ? 'k-sign' : 'k-note').focus();
+  else document.activeElement?.blur();   // the note is optional, so the keyboard stays out of the way
+}
+function saveKid() {
+  const text = id => $(id) ? tidy($(id).value, 120) : '', sign = text('k-sign'), spoken = text('k-spoken'), note = text('k-note');
+  const oops = (words, id) => { $('m-err').textContent = words; $(id).focus(); };
+  if (kd.what === 'word' && !sign && !spoken) return oops('Type a word to check this off.', 'k-sign');
+  if (ASK[kd.what].must && !note) return oops('Type what it was to check this off.', 'k-note');
+  const before = count(kd.date);
+  put({id: kidId(kd.date, kd.what), type: 'kid', date: kd.date, what: kd.what, sign, spoken, note});
+  const won = before < DAILY.length && count(kd.date) === DAILY.length;
+  if (won) { st.fresh = kd.date; yay(['🏆', '💪', '🎉', '🧸', '⭐']); }
+  if (kd.back && !won) kidDay(kd.date); else $('pop').close();
+  draw(); st.fresh = '';
 }
 
 /* ---------- Pop-ups ---------- */
@@ -161,7 +250,7 @@ function drawWorkout() {
 
 /* ---------- Taps and typing ---------- */
 const go = {
-  start() { open('start'); }, budget() { open('budget'); }, exercise() { open('exercise'); },
+  start() { open('start'); }, budget() { open('budget'); }, exercise() { open('exercise'); }, kids() { open('kids'); },
   move(b) { ed = {type: 'workout', date: b.dataset.day, move: b.dataset.move, name: '', mi: 0, mins: 0}; drawWorkout(); },
   edit(b) { const x = db.items[b.dataset.id]; ed = {...x, move: moveOf(x)[0]}; drawWorkout(); },
   day(b) {
@@ -170,6 +259,11 @@ const go = {
   },
   quick(b) { $('m-mi').value = b.dataset.n; },
   delete() { put({...ed, deleted: true}); $('pop').close(); draw(); },
+  kidday(b) { kidDay(b.dataset.day); },
+  kid(b) { kd = {date: b.dataset.day, what: b.dataset.what, back: !!b.closest('#pop')}; drawKid(); },
+  kidquick(b) { $('k-note').value = b.dataset.n; },
+  kidundo() { put({...kid(kd.date, kd.what), deleted: true}); go.kidback(); draw(); },
+  kidback() { if (kd.back) kidDay(kd.date); else $('pop').close(); },
   close() { $('pop').close(); }
 };
 document.addEventListener('click', e => {
@@ -178,10 +272,11 @@ document.addEventListener('click', e => {
   else if (e.target === $('pop')) $('pop').close();
   else if (window.DEMO && e.target.closest('[data-act=reset]')) loadDemo();   // Start Demo Over, on the Budgeting screen
 });
-document.addEventListener('input', e => { if (e.target.closest('#pop')) $('m-err').textContent = ''; });
+document.addEventListener('input', e => { if (e.target.closest('#pop') && $('m-err')) $('m-err').textContent = ''; });
 document.addEventListener('submit', e => {
-  if (e.target.dataset.more !== 'workout') return;
+  if (!e.target.dataset.more) return;
   e.preventDefault();
+  if (e.target.dataset.more === 'kid') return saveKid();
   const oops = (text, id) => { $('m-err').textContent = text; $(id).focus(); };
   const far = $('m-mi').value.replace(/\s/g, ''), time = $('m-mins').value.replace(/[,\s]/g, '');
   const dist = /^(\d{1,2}(\.\d*)?|\.\d+)$/.test(far) ? Math.round(parseFloat(far) * 100) : 0;
@@ -190,38 +285,53 @@ document.addEventListener('submit', e => {
   const before = made(ed.date), name = ed.move === 'other' && tidy($('m-name').value) || MOVES.find(m => m[0] === ed.move)[1];
   put({...ed, id: ed.id || newId(), name, mi: dist, mins: +time});
   $('pop').close();
-  if (!before && made(ed.date)) { st.fresh = ed.date; yay(); }   // the party is for reaching the mile
+  if (!before && made(ed.date)) { st.fresh = ed.date; yay(['🏆', '💪', '🎉', '💜', '⭐']); }   // the party is for reaching the mile
   draw(); st.fresh = '';
 });
 
-/* ---------- Backup: the same Google Sheet and link as Budgeting, on a tab of its own ---------- */
+/* ---------- Backup: the same Google Sheet and link as Budgeting, on tabs of their own ----------
+   SHEETS says how each type of item looks in the sheet. The script builds the tabs from this, so a new type
+   or column only needs adding here and the script never needs replacing. */
+const SHEETS = {
+  workout: {tab: 'Exercise', row: x => ({Date: x.date, Workout: x.name, Miles: (x.mi || 0) / 100, Minutes: x.mins || ''})},
+  kid: {tab: 'Kids', row: x => ({Date: x.date, Item: (x.what in ASK && DAILY.find(t => t[4]?.includes(x.what)) ? 'Faith: ' : '') + (ASK[x.what]?.name || x.what), 'Sign Language': x.sign || '', 'Spoken Words': x.spoken || '', Notes: x.note || ''})}
+};
 const backupLink = () => window.DEMO ? '' : budgetData().backup || '';
 let timer = 0, running = null;
 function syncSoon() { clearTimeout(timer); timer = setTimeout(sync, 1500); }
 function sync() { return running ||= doSync().finally(() => running = null); }
-async function doSync() {
+async function doSync() {   // 'ok', 'failed', or 'old' when the script in the sheet can't keep everything
   const link = backupLink();
-  if (!link) return;
+  if (!link) return 'ok';
   if (link !== db.link) { db.link = link; db.synced = 0; for (const x of Object.values(db.items)) db.dirty[x.id] = x.updated; save(); }   // a new backup gets everything
   const sent = {...db.dirty}, pull = !db.synced;   // everything is only read back once, for a new phone
-  if (!pull && !Object.keys(sent).length) return;
+  if (!pull && !Object.keys(sent).length) return 'ok';
   const stop = new AbortController(), t = setTimeout(() => stop.abort(), 25000);
   try {
-    const r = await fetch(link, {method: 'POST', body: JSON.stringify({more: Object.keys(sent).map(id => db.items[id]).filter(Boolean), pull}), signal: stop.signal});
+    const more = Object.keys(sent).map(id => db.items[id]).filter(Boolean);
+    const rows = more.map(x => ({tab: SHEETS[x.type].tab, cells: SHEETS[x.type].row(x)}));
+    const r = await fetch(link, {method: 'POST', body: JSON.stringify({more, rows, pull}), signal: stop.signal});
     const got = await r.json();
-    if (!got.ok) return;
-    const old = !Array.isArray(got.more), news = old !== db.oldScript;
-    db.oldScript = old;   // the script in the sheet is from before Exercise, so nothing was kept
-    if (!old) {
+    if (!got.ok) return 'failed';
+    /* The current script names what it kept. The one before it kept only workouts, and the first one kept nothing here. */
+    const reads = Array.isArray(got.more), kept = new Set(got.saved || (reads ? more.filter(x => x.type === 'workout').map(x => x.id) : []));
+    const old = !reads || more.some(x => !kept.has(x.id)), news = old !== db.oldScript;
+    db.oldScript = old;
+    if (reads) {
       for (const x of got.more) if (x?.id && !(db.items[x.id]?.updated >= x.updated)) db.items[x.id] = x;
-      for (const id in sent) if (db.dirty[id] === sent[id]) delete db.dirty[id];
+      for (const id in sent) if (kept.has(id) && db.dirty[id] === sent[id]) delete db.dirty[id];
       db.synced = Date.now();
-      if (Object.keys(db.dirty).length) syncSoon();
+      if (Object.keys(db.dirty).some(id => db.dirty[id] !== sent[id])) syncSoon();   // changed while sending
     }
     save();
     if (news || got.more?.length) draw();
-  } catch (e) { /* no signal: tried again next time */ } finally { clearTimeout(t); }
+    return old ? 'old' : 'ok';
+  } catch (e) { return 'failed'; /* no signal: tried again next time */ } finally { clearTimeout(t); }
 }
+
+/* For Backup Data in app.js: how many things in each part are still waiting to be backed up. */
+const waiting = type => Object.keys(db.dirty).filter(id => db.items[id]?.type === type).length;
+window.Extra = {sync, draw, waiting: () => [['Exercise', waiting('workout')], ...(KIDS ? [['Kids', waiting('kid')]] : [])]};
 
 /* ---------- Start ---------- */
 function wake() {

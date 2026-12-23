@@ -1,7 +1,7 @@
 'use strict';
-/* Sample workouts for the demo, for the last several weeks up to today: some full miles, some partial days, some rest days.
+/* Sample workouts and kids' days for the demo, for the last several weeks up to today: some full miles, some partial days, some rest days.
    Miles are in hundredths. Today starts with 0.2 done, so the tour shows 0.8 left. */
-DEMO.sample = DEMO.week + ' miles';   // change the word to give every demo fresh samples
+DEMO.sample = DEMO.week + ' kids';   // change the word to give every demo fresh samples
 DEMO.workouts = () => {
   const all = {}; let n = 0;
   const day = back => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - back); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
@@ -10,5 +10,21 @@ DEMO.workouts = () => {
   const add = (back, [move, name, mi, mins]) => { const id = 'demo-' + String(++n).padStart(4, '0'); all[id] = {id, type: 'workout', date: day(back), move, name, mi, mins, updated: 1}; };
   for (let back = 48; back > 0; back--) PLAN[back % PLAN.length].forEach(x => add(back, x));
   add(0, O('Dancing', 20, 15));
+  return all;
+};
+/* Most days have all three, some miss one, and today starts with only New Word done. */
+DEMO.kids = () => {
+  const all = {};
+  const day = back => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - back); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+  const WORDS = [['Thank you', 'Grateful'], ['More', 'Puddle, cloud'], ['Please', ''], ['Family', 'Cousin'], ['Water', 'River, ocean'], ['Friend', 'Kind'], ['Happy', 'Cheerful'], ['Book', 'Chapter'], ['Eat', 'Hungry, full'], ['Sorry', 'Forgive'], ['Help', 'Gentle']];
+  const PLACES = ['Backyard', 'Park', '', 'Walk around the block', 'Backyard', 'Library, then the park', 'Playground'];
+  const FAITH = [['saint', 'St. Nicholas'], ['scripture', 'Psalm 23'], ['teaching', 'Sharing with others'], ['saint', 'St. Lucy'], ['faith-other', 'Made an Advent wreath'], ['scripture', ''], ['teaching', 'Why we pray'], ['saint', '']];
+  const add = (back, what, x) => { const date = day(back), id = `kid-${date}-${what}`; all[id] = {id, type: 'kid', date, what, sign: '', spoken: '', note: '', ...x, updated: 1}; };
+  for (let back = 48; back >= 0; back--) {
+    const [sign, spoken] = WORDS[back % WORDS.length], [what, note] = FAITH[back % FAITH.length];
+    if (back % 9 !== 4) add(back, 'word', {sign, spoken});
+    if (back && back % 6 !== 5) add(back, 'outside', {note: PLACES[back % PLACES.length]});
+    if (back && back % 10 !== 4) add(back, what, {note});
+  }
   return all;
 };

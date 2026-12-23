@@ -127,6 +127,7 @@ dialog h2{font-size:22px}
 #demo{background:var(--card);border-radius:16px;padding:0 14px;margin-top:8px}
 #warn{background:var(--card);border-radius:14px;padding:6px 14px}
 .day.old{background:var(--mint);border-radius:16px;padding:8px 14px}
+.parts{list-style:none;margin:0;padding:4px 14px;background:var(--mint);border-radius:16px}.parts li{display:flex;justify-content:space-between;padding:5px 0}.parts .late{font-weight:700;color:#a81226}
 .wx{border-top:2px solid var(--mint);margin-top:16px;padding-top:12px;display:grid;gap:8px}.wx a{color:var(--soft);font-size:14px}
 .mid{text-align:center;margin:10px 0 0}
 /* Fixed top of the add screen */
