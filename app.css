@@ -129,3 +129,7 @@ dialog h2{font-size:22px}
 .fold::after{content:"";width:9px;height:9px;border:solid var(--deep);border-width:0 3px 3px 0;transform:translateY(-3px) rotate(45deg);margin:0 3px}
 .fold[aria-expanded=true]{background:var(--mint)}.fold[aria-expanded=true]::after{transform:translateY(3px) rotate(225deg)}
 #add-item{font-size:min(22px,5vw)}
+/* Each store visit is its own bubble, with the store name across the top. */
+.store{border:3px solid #7cc78d;border-radius:26px;padding:0 14px 10px;margin-top:16px;overflow:hidden}
+.store header{background:#c4ebcd;margin:0 -14px;padding:4px 16px}
+.store header+.item{border-top:0}
