@@ -166,8 +166,6 @@ function drawHome() {
   $('demo').hidden = !window.DEMO;
   $('demo').innerHTML = window.DEMO ? `Demo<button class="link" data-act="sky">Sky: ${Weather.previewName()}</button><button class="link" data-act="reset">Start Demo Over</button>` : '';
   $('add-item').textContent = '+ Add Item For ' + (near(st.week) ? weekName(st.week) : weekSpan(st.week));
-  $('ask').hidden = Weather.asked();
-  $('ask').innerHTML = Weather.asked() ? '' : `<div>${st.wx ? `<p class="err" role="alert">${esc(st.wx)}</p>` : '<b>Show your weather in the background?</b>'}</div><button class="pill" data-act="wxoff">No</button><button class="pill yes" data-act="wxon">${st.wx ? 'Try Again' : 'Yes'}</button>`;
   $('past').hidden = now;
   $('past').innerHTML = now ? '' : `<div><b>${weekName(st.week)}</b>${shortDate(st.week)} to ${shortDate(plus(st.week, 6))}</div><button class="pill" data-act="thisweek">This Week</button>`;
   $('sums').className = 'sums' + (now ? '' : ' one') + (w.t >= 100000 ? ' long' : '');
@@ -175,6 +173,7 @@ function drawHome() {
     [['Groceries', 'g'], ['Other', 'o'], ['Total', 't']].map(([n, k]) => `<h2>${n}</h2><b class="${k} d">${money(d[k])}</b><b>${k === 'g' ? `<i>${money(w[k])}</i>` : money(w[k])}</b>`).join('');
   const [a, b] = leftText(w.g);
   $('left').innerHTML = `<b>${a}</b>${b}`;
+  $('home').classList.toggle('other', !now);
   drawRing($('ring'), w.g);
   $('pastlist').innerHTML = now ? '' : daysWithItems().map(x => daySection(x)).join('');
   const late = db.backup && db.waiting && Date.now() - db.waiting > 2 * 864e5;
@@ -308,9 +307,9 @@ const acts = {
   async wxon(b) {
     b.disabled = true; b.textContent = 'One sec';
     st.wx = await Weather.turnOn();
-    if ($('dlg').open) drawBackup(st.wx); else if (st.view === 'home') draw();
+    drawBackup(st.wx);
   },
-  wxoff() { Weather.turnOff(); st.wx = ''; if ($('dlg').open) drawBackup(); else draw(); },
+  wxoff() { Weather.turnOff(); drawBackup(); },
   reset() { loadDemo(); acts.thisweek(); }
 };
 document.addEventListener('click', e => {
@@ -422,7 +421,7 @@ setInterval(wake, 30000);
 /* A link ending in #backup=<script id> turns the backup on by itself. */
 const id = location.hash.match(/^#backup=([\w-]{20,})$/)?.[1];
 if (id && !db.backup && !window.DEMO) connect(`https://script.google.com/macros/s/${id}/exec`);
-draw(); sync(); Weather.refresh();
+draw(); sync(); Weather.start();
 navigator.storage?.persist?.().catch(() => {});
 try { navigator.serviceWorker?.register(window.DEMO ? '../sw.js' : 'sw.js').catch(() => {}); } catch (e) { /* works without it, just not offline */ }
 }

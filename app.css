@@ -27,8 +27,10 @@ h1{line-height:0;margin:-6px 0 -4px -6px}#logo{width:min(48vw,24dvh,190px);heigh
 #left{text-align:center;color:var(--c);transition:color .8s;font-weight:800;font-size:22px;line-height:1.1;margin-top:18px;position:relative;z-index:1}
 #left b{display:block;font-size:46px;letter-spacing:-.02em}
 .ring{display:block;overflow:visible}
-#ring{width:min(66vw,36dvh,280px);margin:18px auto}
-#ring.fire{margin-top:74px}
+/* The circle takes whatever room is left, so it never reaches the button. */
+#ring{width:100%;flex:1 1 120px;min-height:120px;max-height:270px;margin:16px 0 8px}
+.other #ring{flex:none;height:240px}
+#ring.fire{margin:62px 0 34px}
 .ring .fill{stroke:var(--c);transition:stroke-dashoffset .9s cubic-bezier(.3,1.3,.5,1),stroke .8s}
 .ring .track{stroke:var(--c);opacity:.07;transition:stroke .8s}
 .ring .in{stroke:var(--c);transition:stroke .8s}
@@ -125,8 +127,6 @@ dialog h2{font-size:22px}
 #demo{background:var(--card);border-radius:16px;padding:0 14px;margin-top:8px}
 #warn{background:var(--card);border-radius:14px;padding:6px 14px}
 .day.old{background:var(--mint);border-radius:16px;padding:8px 14px}
-#ask{background:var(--card);border-radius:18px;padding:8px 14px;margin-top:10px;display:flex;align-items:center;gap:8px;line-height:1.2}
-#ask div{flex:1}.yes{background:var(--deep);color:#fff;border-color:var(--deep)}
 .wx{border-top:2px solid var(--mint);margin-top:16px;padding-top:12px;display:grid;gap:8px}.wx a{color:var(--soft);font-size:14px}
 .mid{text-align:center;margin:10px 0 0}
 /* Fixed top of the add screen */
@@ -172,3 +172,5 @@ input{scroll-margin:200px 0 90px}
 .prize{font-size:32px;line-height:1.1;letter-spacing:4px}
 .mo{font-size:19px;font-weight:800;line-height:1.25;padding:4px 4px 2px;text-wrap:balance}
 #weeks .bar .top{width:100%}
+@media(max-height:600px){#ring.fire{margin:32px 0 16px;flex-basis:90px;min-height:90px}}
+@media(max-width:380px){.sums:not(.long){column-gap:16px}.sums:not(.long) b{font-size:20px}}

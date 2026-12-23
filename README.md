@@ -9,7 +9,7 @@ Both use the same `app.js` and `app.css`, so a change to the app shows up in bot
 
 ## Weather
 
-The background shows the current weather. The app asks for a location once, keeps a rough spot on the phone, and sends only that spot to [Open-Meteo](https://open-meteo.com/) (free for non-commercial use, no key). It can be turned off in View Weeks > Backup Data. All of it is in `weather.js`.
+The background shows the current weather. The iPhone asks for location the first time the app opens. The app keeps a rough spot on the phone, and sends only that spot to [Open-Meteo](https://open-meteo.com/) (free for non-commercial use, no key). It can be turned off in View Weeks > Backup Data. All of it is in `weather.js`.
 
 ## Put it on the iPhone
 

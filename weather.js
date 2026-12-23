@@ -52,7 +52,7 @@ async function refresh() {
   busy = false;
   paint();
 }
-/* Must be called from a tap, so the iPhone shows its location question. Resolves to '' or a problem to show. */
+/* The iPhone shows its own location question. Resolves to '' or a problem to show. */
 const turnOn = () => new Promise(done => {
   const fail = e => done(e?.code === 1 ? 'Location is turned off for this app, so the weather can\'t load.' : 'Couldn\'t find your location. Try again in a bit.');
   if (!navigator.geolocation) return fail();
@@ -63,9 +63,14 @@ const turnOn = () => new Promise(done => {
 });
 const turnOff = () => { w = {on: false}; save(); paint(); };
 const ORDER = ['', ...Object.keys(NAMES)];
+/* First open only: go straight to the iPhone's location question. A no is remembered; anything else tries again next time. */
+function start() {
+  if (w.on !== null) return refresh();
+  turnOn().then(problem => { if (problem.startsWith('Location is turned off')) { w = {on: false}; save(); } });
+}
 return {
-  refresh, turnOn, turnOff,
-  asked: () => w.on !== null, isOn: () => !!w.on,
+  start, refresh, turnOn, turnOff,
+  isOn: () => !!w.on,
   next() { preview = ORDER[(ORDER.indexOf(preview) + 1) % ORDER.length]; paint(); },   // demo only
   previewName: () => preview ? NAMES[preview] : 'Live'
 };
