@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Rachie's Goals Demo</title>
+<meta name="claude:search" content="A phone-sized weekly grocery budget tracker in light green. Add prices by store as you shop, watch a smiling circle fill from green to red as 100 dollars runs out, and scroll through past weeks with gold stars.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#dcf5e0">
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Goals Demo">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="../icon-180.png">
+<link rel="icon" href="../icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="../app.css">
+</head>
+<body>
+<div id="bills" aria-hidden="true"></div>
+<main id="home" class="screen">
+  <div class="top"><h1 id="title"></h1><button class="pill" data-act="weeks" id="view-weeks">View Weeks</button></div>
+  <div id="demo" hidden></div>
+  <div id="past" hidden></div>
+  <section class="sums" id="sums"></section>
+  <div id="left" role="status"></div>
+  <svg id="ring" class="ring" viewBox="0 0 200 200" role="img"></svg>
+  <div id="pastlist"></div>
+  <div class="foot"><p id="warn" hidden></p><div class="undo-slot"></div><button class="main" data-act="add" id="add-item">+ Add Item</button></div>
+</main>
+<main id="add" class="screen" hidden></main>
+<main id="weeks" class="screen" hidden></main>
+<dialog id="dlg"></dialog>
+<script src="sample.js"></script>
+<script src="../app.js"></script>
+</body>
+</html>

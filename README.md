@@ -1,0 +1,28 @@
+# Rachie's Goals
+
+A simple weekly grocery tracker that opens from an iPhone Home Screen. Groceries get $100 a week, Sunday to Saturday.
+
+- `index.html` is the blank version for real use.
+- `demo/` is the same app filled with sample weeks. It saves separately and never touches real items. "Start Demo Over" puts the samples back.
+
+Both use the same `app.js` and `app.css`, so a change to the app shows up in both. The title, the cheer message, the weekly goal, the first week and the number of falling dollar bills are at the top of `app.js`. There is nothing to build or install.
+
+## Put it on the iPhone
+
+Host this folder on any static site host with https. Open the link in Safari, tap Share, then Add to Home Screen.
+
+Items are saved on the phone, so the app also opens and works with no signal.
+
+## Turn on the backup (once, about five minutes)
+
+Every change is copied to a Google Sheet that only you can open.
+
+1. Make a new Google Sheet, then choose Extensions > Apps Script.
+2. Replace what is there with everything in `backup-script.gs`, and save.
+3. Choose Deploy > New deployment > Web app. Set "Execute as" to **Me** and "Who has access" to **Anyone**. Deploy, and allow access when asked.
+4. Copy the web app link. It ends in `/exec`.
+5. In the app on the phone, go to View Weeks > Backup, paste the link and tap Turn On.
+
+That link is the key to the data, so never put it in this repository. Anyone who has it can read and add items.
+
+**New or lost phone:** open the app, paste the same link in View Weeks > Backup, and everything comes back.
