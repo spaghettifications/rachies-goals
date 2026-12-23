@@ -1,7 +1,8 @@
-/* The opening screen and Exercise. Builds on app.css. */
-.more{--c:#0fab3c}
+/* The opening screen, Exercise and Kids. Builds on app.css. */
+.more{--c:#0fab3c;--part:#dcc6fb;--hot:#7a3fd0;--edge:#a56bf0}
+#kids{--part:#ffdf9e;--hot:#a85400;--edge:#f2a03d}
 body:not([data-tab=budget]) :is(#home,#add,#weeks){display:none!important}
-body[data-tab=exercise] #bills{display:none}
+body:is([data-tab=exercise],[data-tab=kids]) #bills{display:none}
 /* The way back from Budgeting sits on the logo, so nothing else there moves. */
 #home h1{position:relative}
 #to-start{position:absolute;inset:0;width:100%;padding:0}
@@ -15,6 +16,10 @@ body[data-tab=exercise] #bills{display:none}
 .tab:active{transform:scale(.96) rotate(-1deg)}
 .tab.budget{background:linear-gradient(135deg,#a5efb4,#4fd274)}
 .tab.exercise{background:linear-gradient(135deg,#ffd0ea,#c39bff)}
+.tab.kids{background:linear-gradient(135deg,#fff0a8,#ffb765)}
+/* Three choices share one screen, so everything is a little shorter. */
+#start:has(.kids){gap:12px}#start:has(.kids) h1 img{width:min(60vw,24dvh,240px)}
+#start:has(.kids) .tab{flex-basis:min(160px,17dvh);min-height:104px}#start:has(.kids) .tab svg{width:min(32%,17dvh,124px)}
 .tab svg{flex:none;width:min(36%,140px);overflow:visible}
 .tab b{display:block;font-size:min(30px,7.6vw);line-height:1.15;color:#1b2b20}
 .tab small{display:inline-block;margin-top:8px;background:#ffffffe6;border-radius:14px;padding:4px 12px;font-size:16px;font-weight:700;line-height:1.25;color:#1b2b20}
@@ -23,7 +28,9 @@ body[data-tab=exercise] #bills{display:none}
 .exercise .hop{animation-duration:.9s}
 .wave{animation:wave 1.1s ease-in-out infinite alternate;transform-box:fill-box}
 .dust{animation:dust .9s ease-out infinite;transform-box:fill-box;transform-origin:center}
-.demo{align-self:center;background:var(--card);border-radius:99px;padding:2px 14px;font-size:15px;color:var(--soft)}
+.low{display:flex;justify-content:center;align-items:center;gap:10px;margin-top:auto}
+.backup{display:flex;align-items:center;gap:7px;background:var(--card);border-radius:99px;padding:0 16px;font-size:15px;font-weight:700;color:var(--deep)}.backup svg{width:21px}
+.demo{background:var(--card);border-radius:99px;padding:2px 14px;font-size:15px;color:var(--soft)}
 .note.warn{background:var(--card);text-align:center;margin-top:12px}
 /* Exercise */
 .more .bar .top{width:100%}.more .bar h2{font-size:24px;font-weight:800}
@@ -50,17 +57,17 @@ body[data-tab=exercise] #bills{display:none}
 select{font:inherit;font-size:19px;font-weight:600;width:100%;height:52px;margin-top:4px;padding:0 40px 0 14px;color:var(--ink);border:2px solid var(--line);border-radius:16px;-webkit-appearance:none;appearance:none;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231f6b3d' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 9l7 7 7-7'/%3E%3C/svg%3E") right 14px center/18px no-repeat}
 select:focus-visible{outline:3px solid var(--deep);outline-offset:2px}
 .wkcard{background:var(--card);border:3px solid var(--line);border-radius:26px;padding:10px 8px 12px;margin-top:14px}
-.wkcard.now{border-color:#a56bf0}
+.wkcard.now{border-color:var(--edge)}
 .wkcard header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 6px 8px;font-weight:700}
 .wkcard header b{background:var(--mint);border-radius:99px;padding:3px 12px;font-size:16px}
-.wkcard.now header b{background:#7a3fd0;color:#fff}
+.wkcard.now header b{background:var(--hot);color:#fff}
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
 .cal button{display:flex;flex-direction:column;align-items:center;border-radius:14px;padding:4px 0 5px;min-height:108px;background:#f1f8f2;line-height:1.15;font-weight:800;font-size:17px}
 .cal small{font-size:12px;font-weight:600;color:var(--soft)}
-.cal .today{box-shadow:inset 0 0 0 3px #7a3fd0}
+.cal .today{box-shadow:inset 0 0 0 3px var(--hot)}
 .cal .did{background:#c9f3d2}
-/* Part of a mile fills the day from the bottom. */
-.cal .some{background:linear-gradient(to top,#dcc6fb var(--p),#f1f8f2 var(--p))}
+/* Part of the day's goal fills the day from the bottom. */
+.cal .some{background:linear-gradient(to top,var(--part) var(--p),#f1f8f2 var(--p))}
 .cal em{font-style:normal;font-size:14px;margin-top:auto}
 .cal .tick{width:26px;height:26px;margin-top:3px}
 .cal u{text-decoration:none;font-size:min(14px,3.7vw);letter-spacing:-1px;margin-top:3px;white-space:nowrap}
@@ -76,11 +83,33 @@ select:focus-visible{outline:3px solid var(--deep);outline-offset:2px}
 .quick button{background:var(--mint);border-radius:16px;font-weight:800;font-size:19px;min-height:50px}
 .pop .main{margin:0}
 #fun{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;opacity:.55}
-body:not([data-tab=exercise]) #fun{display:none}
 #fun i{position:absolute;top:-70px;left:var(--x);font-size:34px;font-style:normal;animation:fall var(--t) linear infinite}
 #fun span{display:block;animation:sway var(--s) ease-in-out infinite alternate}
 .yay{position:fixed;inset:0;z-index:9;overflow:hidden;pointer-events:none}
 .yay i{position:absolute;left:50%;top:45%;font-size:var(--z);font-style:normal;animation:yay 1.5s cubic-bezier(.15,.7,.4,1) both}
+/* Kids */
+.prog{display:inline-block;background:var(--mint);border-radius:99px;padding:3px 16px;font-weight:800;font-size:17px}
+.pop .prog{margin-top:8px}
+.checks{display:grid;gap:10px;margin-top:12px;text-align:left}
+.check,.group{width:100%;background:var(--m);border-radius:24px;padding:10px 14px 14px;box-shadow:inset 0 -6px 0 #0000001f;color:#1b2b20}
+.check,.group h3{display:flex;align-items:center;gap:12px;text-align:left;font-weight:800;font-size:21px;line-height:1.2}
+.check{min-height:78px;transition:transform .15s}.check:active,.choice:active{transform:scale(.97)}
+.check>span:not(.tick),.group h3>span:not(.tick){flex:1;overflow-wrap:anywhere}
+.checks i{font-style:normal;font-size:36px;line-height:1.1}
+.checks small{display:block;font-size:15px;font-weight:600;line-height:1.3}
+.checks .tick{flex:none;width:38px;height:38px}
+.tick.empty{background:#fff;border:3px solid #0000003d}
+.check.ok,.group.ok{background:#8fe3a3}
+.group>div{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.choice{display:flex;align-items:center;gap:8px;background:#ffffffd9;border-radius:16px;padding:7px 10px;min-height:56px;text-align:left;font-weight:700;font-size:16px;line-height:1.2}
+.choice i{font-size:24px}.choice small{font-size:14px}.choice>span:not(.tick){flex:1;overflow-wrap:anywhere}
+.choice{position:relative}.checks .choice .tick{position:absolute;top:-7px;right:-5px;width:26px;height:26px}
+@media(max-width:350px){.choice{gap:6px;padding:7px 8px;font-size:14px}.choice i{font-size:20px}}
+.choice.ok{background:#fff;box-shadow:inset 0 0 0 3px #0fab3c}
+.cal s{text-decoration:none;font-size:16px;line-height:1.25}
+.words{margin:10px 6px 0;text-align:center;font-size:16px;overflow-wrap:anywhere}
+.words b{display:block;font-size:15px;color:var(--soft)}
+.quick.two{grid-template-columns:1fr 1fr}
 @keyframes bob{0%,100%{transform:translateY(0) rotate(-1.5deg)}50%{transform:translateY(-6px) rotate(1.5deg)}}
 @keyframes hop{0%,100%{transform:translateY(0) scale(1.04,.95)}45%{transform:translateY(-9px) scale(.98,1.04)}}
 @keyframes wave{from{transform:rotate(-14deg)}to{transform:rotate(16deg)}}

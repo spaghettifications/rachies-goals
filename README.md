@@ -1,6 +1,6 @@
 # Rachie's Goals
 
-A simple weekly grocery tracker and one mile a day exercise tracker that opens from an iPhone Home Screen. Groceries get $100 a week, Sunday to Saturday.
+A simple weekly grocery tracker, one mile a day exercise tracker and daily kids checklist that opens from an iPhone Home Screen. Groceries get $100 a week, Sunday to Saturday.
 
 - `index.html` is the blank version for real use.
 - `demo/` is the same app filled with sample weeks. It saves separately and never touches real items. "Start Demo Over" puts the samples back.
@@ -11,11 +11,17 @@ Both use the same `app.js` and `app.css`, so a change to the app shows up in bot
 
 The opening screen and Exercise are in `more.js` and `more.css`, with sample data in `demo/sample-more.js`. Workouts save in their own place on the phone, apart from the Budgeting items. The goal is one mile a day, added up from every workout that day. The goal, the four workouts and the quick miles are at the top of `more.js`.
 
-Backing workouts up needs the current `backup-script.gs` in the Google Sheet. If the script is already set up, paste the new one over it and save, then choose Deploy > Manage deployments > pencil > Version: New version > Deploy. That keeps the same link.
+## Kids
+
+New Word, Outside and Faith, every day. It is also in `more.js`, with its list at the top. Any one of the four Faith choices clears Faith. It is only in the demo until `KIDS` near the top of `more.js` is set to `true`.
+
+## Backing up Exercise and Kids
+
+This needs the current `backup-script.gs` in the Google Sheet. If the script is already set up, paste the new one over it and save, then choose Deploy > Manage deployments > pencil > Version: New version > Deploy. That keeps the same link. The app tells the script which tabs and columns to make (`SHEETS` in `more.js`), so later additions don't need another paste.
 
 ## Weather
 
-The background shows the current weather. The iPhone asks for location the first time the app opens. The app keeps a rough spot on the phone, and sends only that spot to [Open-Meteo](https://open-meteo.com/) (free for non-commercial use, no key). It can be turned off in View Weeks > Backup Data. All of it is in `weather.js`.
+The background shows the current weather. The iPhone asks for location the first time the app opens. The app keeps a rough spot on the phone, and sends only that spot to [Open-Meteo](https://open-meteo.com/) (free for non-commercial use, no key). It can be turned off in Backup Data on the opening screen. All of it is in `weather.js`.
 
 ## Put it on the iPhone
 
@@ -31,8 +37,8 @@ Every change is copied to a Google Sheet that only you can open.
 2. Replace what is there with everything in `backup-script.gs`, and save.
 3. Choose Deploy > New deployment > Web app. Set "Execute as" to **Me** and "Who has access" to **Anyone**. Deploy, and allow access when asked.
 4. Copy the web app link. It ends in `/exec`.
-5. In the app on the phone, go to View Weeks > Backup Data, paste the link and tap Turn On.
+5. In the app on the phone, tap Backup Data at the bottom of the opening screen, paste the link and tap Turn On.
 
 That link is the key to the data, so never put it in this repository. Anyone who has it can read and add items.
 
-**New or lost phone:** open the app, paste the same link in View Weeks > Backup Data, and everything comes back.
+**New or lost phone:** open the app, paste the same link in Backup Data on the opening screen, and everything comes back.

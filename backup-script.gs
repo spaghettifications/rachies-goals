@@ -9,7 +9,7 @@ function doPost(e) {
   lock.waitLock(20000);
   try {
     const data = JSON.parse(e.postData.contents);
-    if (data.more) return reply({ok: true, more: keepMore(data.more, data.pull)});
+    if (data.more) return reply(keepMore(data.more, data.rows, data.pull));
     const sheet = getSheet();
     const sent = data.entries || [];
     const rows = sheet.getLastRow() > 1 ? sheet.getRange(2, 1, sheet.getLastRow() - 1, HEAD.length).getValues() : [];
@@ -42,42 +42,68 @@ function doPost(e) {
   }
 }
 
-// Exercise, on a tab of its own. The Data column is what the app reads back; the rest is for people.
-const TABS = {
-  Exercise: {types: ['workout'], head: ['Date', 'Workout', 'Miles', 'Minutes'], row: x => [x.date, x.name, x.mi / 100, x.mins || '']}
-};
-function keepMore(sent, pull) {
-  const all = [];
-  Object.keys(TABS).forEach(name => {
-    const tab = TABS[name], mine = sent.filter(x => tab.types.indexOf(x.type) >= 0);
-    if (!mine.length && !pull) return;
-    const book = SpreadsheetApp.getActiveSpreadsheet();
+// Everything besides groceries. The app says which tab each item goes on and what its columns are,
+// so new parts of the app get their own tabs here without changing this script.
+// The Data column is what the app reads back; the rest is for people.
+const META = ['Deleted', 'Id', 'Updated', 'Data'];
+function keepMore(sent, rows, pull) {
+  const book = SpreadsheetApp.getActiveSpreadsheet(), tabs = {}, saved = [], more = [];
+  sent.forEach((x, i) => {
+    // An app from before this script sends only workouts, with no rows.
+    const row = rows ? rows[i] : {tab: 'Exercise', cells: {Date: x.date, Workout: x.name, Miles: x.mi / 100, Minutes: x.mins || ''}};
+    const cells = Object.assign({}, row.cells, {Deleted: x.deleted ? 'yes' : '', Id: x.id, Updated: String(x.updated), Data: JSON.stringify(x)});
+    (tabs[row.tab] = tabs[row.tab] || []).push(cells);
+  });
+  Object.keys(tabs).forEach(name => {
+    if (name === 'Items') return;   // groceries only
     let sheet = book.getSheetByName(name);
     if (!sheet) {
       sheet = book.insertSheet(name, book.getSheets().length);
-      sheet.getRange(1, 1, 1, 8).setValues([tab.head.concat(['Deleted', 'Id', 'Updated', 'Data'])]).setFontWeight('bold');
       sheet.setFrozenRows(1);
     }
-    const count = sheet.getLastRow() - 1;
-    const rows = count > 0 ? sheet.getRange(2, 1, count, 8).getValues() : [];
+    let head = headOf(sheet);
+    const had = head.length;
+    // A new tab gets its columns here, and an older tab gets any it is missing at the end.
+    tabs[name].forEach(c => Object.keys(c).filter(k => META.indexOf(k) < 0).concat(META).forEach(k => { if (head.indexOf(k) < 0) head.push(k); }));
+    if (head.length > had) {
+      const extra = head.length - sheet.getMaxColumns();
+      if (extra > 0) sheet.insertColumnsAfter(sheet.getMaxColumns(), extra);
+      sheet.getRange(1, 1, 1, head.length).setValues([head]).setFontWeight('bold');
+    }
+    const old = rowsOf(sheet, head.length), id = head.indexOf('Id'), updated = head.indexOf('Updated');
     const at = {}, fresh = [];
-    rows.forEach((r, i) => { at[r[5]] = i; });
+    old.forEach((r, i) => { at[r[id]] = i; });
     const write = (first, list) => {
-      const range = sheet.getRange(first, 1, list.length, 8);
-      range.setNumberFormats(list.map(() => ['@', '@', '0.0#', '0', '@', '@', '@', '@']));
+      const need = first + list.length - 1 - sheet.getMaxRows();
+      if (need > 0) sheet.insertRowsAfter(sheet.getMaxRows(), need);
+      const range = sheet.getRange(first, 1, list.length, head.length);
+      // Everything but numbers is plain text, so dates and words stay exactly as typed.
+      range.setNumberFormats(list.map(r => r.map(v => typeof v === 'number' ? 'General' : '@')));
       range.setValues(list.map(r => r.map(v => typeof v === 'string' && /^[=+']/.test(v) ? "'" + v : v)));
     };
-    mine.forEach(x => {
-      const row = tab.row(x).concat([x.deleted ? 'yes' : '', x.id, String(x.updated), JSON.stringify(x)]);
-      const i = at[x.id];
-      if (i === undefined) fresh.push(row);
-      else if (Number(rows[i][6]) < x.updated) { write(i + 2, [row]); rows[i] = row; }
+    tabs[name].forEach(c => {
+      const i = at[c.Id];
+      if (i === undefined) fresh.push(head.map(k => k in c ? c[k] : ''));
+      else if (Number(old[i][updated]) < Number(c.Updated)) write(i + 2, [head.map((k, n) => k in c ? c[k] : old[i][n])]);
     });
-    if (fresh.length) write(rows.length + 2, fresh);
-    if (pull) rows.concat(fresh).forEach(r => { if (r[7]) all.push(JSON.parse(r[7])); });
+    if (fresh.length) write(old.length + 2, fresh);
+    tabs[name].forEach(c => saved.push(c.Id));
   });
   SpreadsheetApp.flush();
-  return all;
+  if (pull) book.getSheets().forEach(sheet => {
+    const head = headOf(sheet), data = head.indexOf('Data');
+    if (data < 0 || head.indexOf('Id') < 0) return;
+    rowsOf(sheet, head.length).forEach(r => { if (r[data]) more.push(JSON.parse(r[data])); });
+  });
+  return {ok: true, more: more, saved: saved};
+}
+function headOf(sheet) {
+  const width = sheet.getLastColumn();
+  return width ? sheet.getRange(1, 1, 1, width).getValues()[0].map(String) : [];
+}
+function rowsOf(sheet, width) {
+  const count = sheet.getLastRow() - 1;
+  return count > 0 ? sheet.getRange(2, 1, count, width).getValues() : [];
 }
 function getSheet() {
   const book = SpreadsheetApp.getActiveSpreadsheet();
