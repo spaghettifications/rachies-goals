@@ -1,7 +1,7 @@
 :root{color-scheme:light;--bg:#dcf5e0;--card:#fff;--ink:#173d28;--soft:#476b55;--line:#b0dcba;--mint:#d0f0d7;--deep:#1f6b3d;--c:#00963a;--on:#fff}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 ui-rounded,"SF Pro Rounded","Nunito",system-ui,sans-serif;overflow-x:clip}
+body{margin:0;background:var(--sky,var(--bg));color:var(--ink);font:17px/1.4 ui-rounded,"SF Pro Rounded","Nunito",system-ui,sans-serif;overflow-x:clip}
 button,input{font:inherit;color:inherit}
 button{border:0;background:none;cursor:pointer;min-height:44px;touch-action:manipulation}
 button:focus-visible,input:focus-visible{outline:3px solid var(--deep);outline-offset:2px}
@@ -27,7 +27,7 @@ h1{line-height:0;margin:-6px 0 -4px -6px}#logo{width:min(48vw,24dvh,190px);heigh
 #left{text-align:center;color:var(--c);transition:color .8s;font-weight:800;font-size:22px;line-height:1.1;margin-top:18px;position:relative;z-index:1}
 #left b{display:block;font-size:46px;letter-spacing:-.02em}
 .ring{display:block;overflow:visible}
-html.yellow #left{-webkit-text-stroke:4px var(--ink);paint-order:stroke fill;text-shadow:none}html.yellow #left b{-webkit-text-stroke-width:8px}
+html.yellow #left{-webkit-text-stroke:4px var(--ink);paint-order:stroke fill;}html.yellow #left b{-webkit-text-stroke-width:8px}
 #ring{width:min(66vw,36dvh,280px);margin:18px auto}
 #ring.fire{margin-top:74px}
 .ring .fill{stroke:var(--c);transition:stroke-dashoffset .9s cubic-bezier(.3,1.3,.5,1),stroke .8s}
@@ -35,9 +35,7 @@ html.yellow #left{-webkit-text-stroke:4px var(--ink);paint-order:stroke fill;tex
 .ring .in{stroke:var(--c);transition:stroke .8s}
 .main{line-height:1.15;padding:8px 12px;background:var(--c);color:var(--on);border-radius:22px;width:100%;min-height:62px;font-size:22px;font-weight:800;transition:background .8s}
 .main:active,.pill:active{transform:scale(.98)}
-.foot{margin-top:auto;display:grid;gap:8px;justify-items:center;position:sticky;bottom:0;padding:10px 0 calc(env(safe-area-inset-bottom) + 12px);margin-bottom:calc(-1*env(safe-area-inset-bottom) - 16px);background:linear-gradient(transparent,var(--bg) 16px)}
-.undo{display:inline-flex;align-items:center;gap:8px;max-width:100%;font-weight:700;color:var(--deep);padding:0 16px}
-.undo span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500;color:var(--soft)}
+.foot{margin-top:auto;display:grid;gap:8px;justify-items:center;position:sticky;bottom:0;padding:10px 0 calc(env(safe-area-inset-bottom) + 12px);margin-bottom:calc(-1*env(safe-area-inset-bottom) - 16px)}
 #warn{font-size:15px;text-align:center;color:var(--soft)}
 .bar{position:sticky;top:0;z-index:3;background:var(--bg);margin:calc(-1*env(safe-area-inset-top) - 14px) -16px 0;padding:calc(env(safe-area-inset-top) + 10px) 16px 10px;display:flex;align-items:center;gap:10px;justify-content:space-between}
 .mini{display:flex;align-items:center;gap:10px;font-weight:800;font-size:19px;line-height:1.1;text-align:center}
@@ -101,10 +99,9 @@ dialog h2{font-size:22px}
 #backup{background:var(--card);border-radius:22px;padding:14px 16px;margin:26px 0 10px}
 #backup h2{font-size:20px}
 /* Falling dollar bills, behind everything. Words that sit straight on the background get a soft halo. */
-#bills{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;opacity:.5}
+#bills{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;opacity:.7}
 #bills i{position:absolute;top:-70px;left:var(--x);width:var(--w);animation:fall var(--t) linear infinite}
 #bills svg{display:block;width:100%;animation:sway var(--s) ease-in-out infinite alternate}
-#left,.day,#demo,#warn,#ab>.link{text-shadow:0 0 3px var(--bg),0 0 3px var(--bg),0 0 6px var(--bg),0 0 6px var(--bg),0 0 10px var(--bg),0 0 10px var(--bg)}
 @keyframes fall{to{transform:translateY(calc(100vh + 150px))}}
 @keyframes sway{from{transform:translateX(-22px) rotate(-24deg)}to{transform:translateX(22px) rotate(20deg)}}
 @keyframes dart{0%,38%{transform:translateX(-8px)}50%,88%{transform:translateX(8px)}100%{transform:translateX(-8px)}}
@@ -124,7 +121,6 @@ dialog h2{font-size:22px}
 #jump{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 16px);width:auto;white-space:nowrap;padding:0 26px;min-height:54px;font-size:18px;background:var(--deep);color:#fff;border-radius:99px;box-shadow:0 4px 16px #173d2855;z-index:4}
 .wk{background:var(--deep);color:#fff;border-radius:18px;padding:10px 14px;margin-top:8px;font-size:18px;font-weight:500;text-align:center;line-height:1.25}.wk b{font-weight:800}
 .fold{display:flex;width:100%;align-items:center;gap:10px;text-align:left;background:var(--card);border-radius:18px;padding:8px 16px;margin-top:10px;min-height:56px;font-weight:700;line-height:1.25}
-.undo-slot+.fold{margin-top:24px}
 .fold span{flex:1}.fold b{font-variant-numeric:tabular-nums}
 .fold::after{content:"";width:9px;height:9px;border:solid var(--deep);border-width:0 3px 3px 0;transform:translateY(-3px) rotate(45deg);margin:0 3px}
 .fold[aria-expanded=true]{background:var(--mint)}.fold[aria-expanded=true]::after{transform:translateY(3px) rotate(225deg)}
@@ -133,3 +129,52 @@ dialog h2{font-size:22px}
 .store{border:3px solid #7cc78d;border-radius:26px;padding:0 14px 10px;margin-top:16px;overflow:hidden}
 .store header{background:#c4ebcd;margin:0 -14px;padding:4px 16px}
 .store header+.item{border-top:0}
+
+/* Words never sit straight on the sky: they get a card of their own. */
+#left{align-self:center;background:#fffffff0;border-radius:24px;padding:8px 22px 10px;margin-top:14px}
+#demo{background:var(--card);border-radius:16px;padding:0 14px;margin-top:8px}
+#warn{background:var(--card);border-radius:14px;padding:6px 14px}
+.day.old{background:var(--mint);border-radius:16px;padding:8px 14px}
+#ask{background:var(--card);border-radius:18px;padding:8px 14px;margin-top:10px;display:flex;align-items:center;gap:8px;line-height:1.2}
+#ask div{flex:1}.yes{background:var(--deep);color:#fff;border-color:var(--deep)}
+.wx{border-top:2px solid var(--mint);margin-top:16px;padding-top:12px;display:grid;gap:8px}.wx a{color:var(--soft);font-size:14px}
+.mid{text-align:center;margin:10px 0 0}
+/* Fixed top of the add screen */
+#add .bar{display:block;padding-bottom:10px;border-bottom:4px solid var(--deep);box-shadow:0 5px 10px #173d2838}
+#dayt{text-align:center;white-space:nowrap;margin:6px 0 0;font-size:min(21px,calc((min(100vw,480px) - 32px)/(var(--n)*.57)))}
+input{scroll-margin:200px 0 90px}
+.days{margin-top:12px}
+.mo em{white-space:nowrap}.mo em.ago{background:var(--mint);color:var(--ink)}
+/* ---------- Sky ---------- */
+#sky{position:fixed;inset:0;z-index:-2;overflow:hidden;pointer-events:none}
+#sky.sunny{background:linear-gradient(#58bdff,#c9ecff)}
+#sky.partly{background:linear-gradient(#7cc8f7,#d6eefb)}
+#sky.cloudy{background:linear-gradient(#a9b8c4,#dbe3e8)}
+#sky.fog{background:linear-gradient(#c3cccf,#e6eaea)}
+#sky.drizzle{background:linear-gradient(#9fb1bf,#d0dae1)}
+#sky.rain{background:linear-gradient(#8497a6,#b9c6cf)}
+#sky.pour{background:linear-gradient(#5f7080,#93a2ae)}
+#sky.storm{background:linear-gradient(#434d63,#77829a)}
+#sky.snow{background:linear-gradient(#b9cbe0,#edf3f9)}
+#sky.night{background:linear-gradient(#17224f,#46589c)}
+.sun{position:absolute;width:210px;left:calc(50% - 40px);top:-34px}
+.rays{animation:spin 60s linear infinite;transform-origin:100px 100px}
+.stars{position:absolute;inset:0;background:radial-gradient(circle,#fff 1.4px,transparent 2px) 0 0/90px 110px,radial-gradient(circle,#fff 1px,transparent 1.6px) 40px 50px/70px 80px;opacity:.8}
+.cloud{position:absolute;left:0;color:#fff;opacity:.92;animation:drift var(--t) linear infinite}
+.cloudy .cloud,.drizzle .cloud{color:#eef2f5}.rain .cloud,.snow .cloud{color:#d5dde3}.pour .cloud{color:#7f8d99}.storm .cloud{color:#5d6780}.fog .cloud{opacity:.6;filter:blur(8px)}.night .cloud{color:#8590bd}
+/* One tile of streaks slides down by exactly its own height, so it loops without a jump. */
+.fall{position:absolute;inset:-300px -80px 0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='300'%3E%3Cg stroke='%23eaf6ff' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='M20 20l-4 22M90 60l-4 22M160 10l-4 22M215 90l-4 22M50 130l-4 22M125 170l-4 22M190 200l-4 22M25 235l-4 22M95 262l-4 22M225 270l-4 22'/%3E%3C/g%3E%3C/svg%3E") 0 0/240px 300px;animation:rain 1s linear infinite}
+.fall.far{background-size:160px 200px;opacity:.6;animation:rainfar 1.1s linear infinite}
+.drizzle .fall{opacity:.55;animation-duration:1.9s}.drizzle .fall.far{background-size:240px 200px;animation-duration:2.2s}
+.pour .fall,.storm .fall{background-size:120px 300px;animation-duration:.55s}.pour .fall.far,.storm .fall.far{background-size:90px 200px;animation-duration:.6s;opacity:.7}
+.flakes{position:absolute;inset:-300px -80px 0;background:radial-gradient(circle,#fff 4px,transparent 5px) 0 0/110px 150px,radial-gradient(circle,#fff 3px,transparent 4px) 45px 70px/110px 100px;animation:rain 9s linear infinite}
+.flakes.far{background-size:75px 100px,75px 50px;opacity:.7;animation:rain 16s linear infinite}
+.flash{position:absolute;inset:0;background:#fff;opacity:0;animation:flash 9s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes drift{from{transform:translateX(-320px)}to{transform:translateX(max(110vw,520px))}}
+@keyframes rain{to{transform:translateY(300px)}}
+@keyframes rainfar{to{transform:translateY(200px)}}
+@keyframes flash{0%,90%,100%{opacity:0}93%{opacity:.35}}
+@media(prefers-reduced-motion:reduce){.cloud{left:20%}.cloud:nth-of-type(2n){left:65%}}
+#demo .link{white-space:nowrap}
+.pour .fall.mid,.storm .fall.mid{background-size:100px 300px;background-position:55px 130px;animation-duration:.48s}

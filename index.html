@@ -17,20 +17,23 @@
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
+<div id="sky" aria-hidden="true"></div>
 <div id="bills" aria-hidden="true"></div>
 <main id="home" class="screen">
   <div class="top"><h1><img id="logo" src="logo.svg" alt="Rachie's Goals"></h1><button class="pill" data-act="weeks" id="view-weeks">View Weeks</button></div>
   <div id="demo" hidden></div>
+  <div id="ask" hidden></div>
   <div id="past" hidden></div>
   <section class="sums" id="sums"></section>
   <div id="left" role="status"></div>
   <svg id="ring" class="ring" viewBox="0 0 200 200" role="img"></svg>
   <div id="pastlist"></div>
-  <div class="foot"><p id="warn" hidden></p><div class="undo-slot"></div><button class="main" data-act="add" id="add-item"></button></div>
+  <div class="foot"><p id="warn" hidden></p><button class="main" data-act="add" id="add-item"></button></div>
 </main>
 <main id="add" class="screen" hidden></main>
 <main id="weeks" class="screen" hidden></main>
 <dialog id="dlg"></dialog>
+<script src="weather.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

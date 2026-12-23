@@ -3,6 +3,7 @@
 /* ---------- Easy things to change ---------- */
 const CHEER = "Good Job, Babe!";
 const GOAL = 10000;                 // weekly grocery goal, in cents
+const STORES = ['Amazon', 'Costco', "Ridley's", 'Target', 'Walmart', 'WinCo'];   // always offered; stores she types are added to these
 const FIRST_WEEK = window.DEMO?.firstWeek || '2026-11-29';    // a Sunday
 const BILLS = 14;                   // falling dollar bills; 0 turns them off
 /* ------------------------------------------- */
@@ -32,7 +33,7 @@ function dayTitle(s) {
   return (n === 1 ? 'Yesterday' : WORDS[n] + ' Days Ago') + ': ' + longDate(s);
 }
 const weekName = w => {
-  const n = gap(w, weekOf(today())) / 7, far = WORDS[Math.abs(n)] || Math.abs(n);
+  const n = gap(w, weekOf(today())) / 7, far = Math.abs(n);
   return n === 0 ? 'This Week' : n === 1 ? 'Last Week' : n === -1 ? 'Next Week' : n > 0 ? far + ' Weeks Ago' : `In ${far} Weeks`;
 };
 const weekSpan = w => [w, plus(w, 6)].map(s => { const d = toDate(s); return d.toLocaleDateString('en-US', {month: 'short'}) + ' ' + ord(d.getDate()); }).join(' - ');
@@ -45,17 +46,18 @@ function monthsOf(w) {   // 'December 2026', or 'Nov to Dec 2026' when a week ha
 
 /* ---------- Saved data ---------- */
 const KEY = window.DEMO ? 'rachies-goals-demo' : 'rachies-goals-v1';   // the demo never touches real items
-let db = {entries: {}, visits: {}, undo: [], dirty: {}, backup: '', synced: 0, waiting: 0};
+let db = {entries: {}, visits: {}, dirty: {}, backup: '', synced: 0, waiting: 0};
 let saveFailed = false;
 try { db = {...db, ...JSON.parse(localStorage.getItem(KEY) || '{}')}; } catch (e) { saveFailed = true; }
-const loadDemo = () => { db = {...db, entries: DEMO.entries(), visits: {}, undo: [], dirty: {}, week: DEMO.week}; save(); };
+const loadDemo = () => { db = {...db, entries: DEMO.entries(), visits: {}, dirty: {}, week: DEMO.week}; save(); };
+delete db.undo;
 function save() {
   try { localStorage.setItem(KEY, JSON.stringify(db)); saveFailed = false; } catch (e) { saveFailed = true; }
 }
 if (window.DEMO && db.week !== DEMO.week) loadDemo();   // sample weeks always lead up to today
 const live = () => Object.values(db.entries).filter(e => !e.deleted);
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-const tidy = s => s.trim().replace(/\s+/g, ' ').slice(0, 60);
+const tidy = s => s.trim().replace(/[\u2018\u2019]/g, "'").replace(/\s+/g, ' ').slice(0, 60);
 const same = (a, b) => a.toLowerCase() === b.toLowerCase();
 const label = e => e.kind === 't' ? 'Tax' : e.name || (e.kind === 'g' ? 'Groceries' : 'Other');
 
@@ -68,18 +70,7 @@ function put(list) {
   }
   db.waiting = db.waiting || Date.now();
 }
-/* Every change goes through here, so Undo can always put it back. */
-function change(what, list) {
-  db.undo.push({what, day: today(), before: list.map(e => ({id: e.id, was: db.entries[e.id] || null}))});
-  db.undo = db.undo.slice(-20);
-  put(list); save(); syncSoon();
-}
-function undo() {
-  const u = db.undo.pop();
-  if (!u) return;
-  put(u.before.map(b => b.was || {...db.entries[b.id], deleted: true}));
-  save(); syncSoon(); draw();
-}
+function change(list) { put(list); save(); syncSoon(); }
 function sums(from, to) {
   let g = 0, o = 0, n = 0;
   for (const e of live()) if (e.date >= from && e.date <= to) { n++; e.kind === 'g' ? g += e.cents : o += e.cents; }
@@ -87,10 +78,10 @@ function sums(from, to) {
 }
 const weekSums = w => sums(w, plus(w, 6));
 function pastStores() {
-  const seen = new Map();
+  const seen = new Map(STORES.map(s => [s.toLowerCase(), s]));
   for (const e of live().sort((a, b) => b.date.localeCompare(a.date) || b.updated - a.updated))
     if (!seen.has(e.store.toLowerCase())) seen.set(e.store.toLowerCase(), e.store);
-  return [...seen.values()];
+  return [...seen.values()].sort((a, b) => a.localeCompare(b));
 }
 /* Stores visited on a day, oldest first, including one just picked with no items yet. */
 function storesOn(day) {
@@ -174,16 +165,16 @@ function draw() {
   root.style.setProperty('--c', c); root.style.setProperty('--on', on);
   root.classList.toggle('yellow', from >= 50 && from < 80);   // yellow words get a dark outline so they stay readable
   ({home: drawHome, add: drawAdd, weeks: drawWeeks})[st.view]();
-  const u = db.undo.at(-1), html = u && u.day === today() ? `<button class="undo pill" data-act="undo">Undo <span>${esc(u.what)}</span></button>` : '';
-  document.querySelectorAll('.undo-slot').forEach(s => s.innerHTML = html);
 }
 function go(view) { st.view = view; draw(); if (view !== 'weeks') scrollTo(0, 0); }
 
 function drawHome() {
   const w = weekSums(st.week), d = sums(today(), today()), now = isNow();
   $('demo').hidden = !window.DEMO;
-  $('demo').innerHTML = window.DEMO ? 'Demo with sample items<button class="link" data-act="reset">Start Demo Over</button>' : '';
+  $('demo').innerHTML = window.DEMO ? `Demo<button class="link" data-act="sky">Sky: ${Weather.previewName()}</button><button class="link" data-act="reset">Start Demo Over</button>` : '';
   $('add-item').textContent = '+ Add Item For ' + (near(st.week) ? weekName(st.week) : weekSpan(st.week));
+  $('ask').hidden = Weather.asked();
+  $('ask').innerHTML = Weather.asked() ? '' : `<div>${st.wx ? `<p class="err" role="alert">${esc(st.wx)}</p>` : '<b>Show your weather in the background?</b>'}</div><button class="pill" data-act="wxoff">No</button><button class="pill yes" data-act="wxon">${st.wx ? 'Try Again' : 'Yes'}</button>`;
   $('past').hidden = now;
   $('past').innerHTML = now ? '' : `<div><b>${weekName(st.week)}</b>${shortDate(st.week)} to ${shortDate(plus(st.week, 6))}</div><button class="pill" data-act="thisweek">This Week</button>`;
   $('sums').className = 'sums' + (now ? '' : ' one') + (w.t >= 100000 ? ' long' : '');
@@ -224,7 +215,7 @@ function addForm() {
   return `<form data-form="item">${kindButtons(st.kind, 'kind')}${moneyField('amount', st.amount, 'Price')}${nameField('name', st.name)}${errLine()}<button class="main s">Add</button></form>
     <button class="link" data-act="tax" style="margin-top:8px">Done here? Add the receipt's tax</button>`;
 }
-const picks = () => pastStores().filter(s => s.toLowerCase().includes(st.typed.trim().toLowerCase())).slice(0, 8).map(s => `<li><button type="button" data-act="pick" data-store="${esc(s)}">${esc(s)}</button></li>`).join('');
+const picks = () => pastStores().filter(s => s.toLowerCase().includes(tidy(st.typed).toLowerCase())).map(s => `<li><button type="button" data-act="pick" data-store="${esc(s)}">${esc(s)}</button></li>`).join('');
 const askStore = () => st.day > today() ? 'What Store Are You Going To?' : st.day < today() ? 'What Store Were You At?' : 'What Store Are You At?';
 const storeForm = () => `<section class="store"><form data-form="store" style="border:0"><label for="store">${askStore()}<input id="store" autocomplete="off" autocapitalize="words" enterkeyhint="done" maxlength="60" placeholder="Type a store" value="${esc(st.typed)}"></label><ul class="pick" id="picks">${picks()}</ul><button class="main s">Done</button></form></section>`;
 
@@ -232,17 +223,16 @@ function drawAdd() {
   const w = weekSums(st.week), [a, b] = leftText(w.g), stores = storesOn(st.day);
   if (!stores.some(s => same(s, st.store))) st.store = stores.at(-1) || '';
   const box = $('add');
-  if (!box.firstChild) box.innerHTML = '<div class="bar"><button class="pill" data-act="home" id="add-back">Back</button><div class="mini"><span id="ml"></span><svg id="mr" class="ring" viewBox="0 0 200 200" role="img"></svg></div></div><div id="ab"></div>';
+  if (!box.firstChild) box.innerHTML = '<div class="bar"><div class="top"><button class="pill" data-act="home" id="add-back">Back</button><div class="mini"><span id="ml"></span><svg id="mr" class="ring" viewBox="0 0 200 200" role="img"></svg></div></div><h2 class="wk" id="wk"></h2><h2 class="day" id="dayt"></h2></div><div id="ab"></div>';
   $('ml').innerHTML = `${a}<br><small>${b}</small>`;
   drawRing($('mr'), w.g);
-  const isToday = st.day === today();
+  const isToday = st.day === today(), title = dayTitle(st.day);
+  $('wk').innerHTML = `<b>${weekName(st.week)}:</b> ${weekSpan(st.week)}`;
+  $('dayt').textContent = title; $('dayt').style.setProperty('--n', title.length);   // sized to stay on one line
   const chips = Array.from({length: 7}, (_, i) => plus(st.week, i)).map(d => `<button data-act="day" data-day="${d}" class="${d === st.day ? 'on' : ''}" aria-pressed="${d === st.day}"><small>${toDate(d).toLocaleDateString('en-US', {weekday: 'short'})}</small>${toDate(d).getDate()}</button>`).join('');
-  $('ab').innerHTML = `<h2 class="wk"><b>${weekName(st.week)}:</b> ${weekSpan(st.week)}</h2>
-    <h2 class="day">${dayTitle(st.day)}</h2>
-    ${st.daysOpen ? `<div class="days">${chips}</div>` : '<button class="link" data-act="days">Different day?</button>'}
+  $('ab').innerHTML = `${st.daysOpen ? `<div class="days">${chips}</div>` : '<div class="mid"><button class="pill" data-act="days">Different day?</button></div>'}
     ${stores.map(s => storeCard(st.day, s, !st.picking && same(s, st.store) ? addForm() : '')).join('')}
     ${st.picking ? storeForm() : `<button class="big" data-act="newstore">${!stores.length ? askStore() : isToday ? 'Going to Another Store Today?' : 'Add Another Store'}</button>`}
-    <div class="undo-slot" style="text-align:center;margin-top:12px"></div>
     ${daysWithItems().filter(d => d !== st.day).map(foldedDay).join('')}`;
 }
 
@@ -256,7 +246,7 @@ function drawWeeks() {
     const long = [s.g, s.o, s.t].some(c => c >= 100000) ? ' long' : '';
     html += `<button class="week${w === now ? ' now' : w > now ? ' next' : ''}${win ? ' win' : ''}" data-act="week" data-week="${w}">
       ${win ? `<div class="job">${STAR}${esc(CHEER)}</div>` : ''}
-      <div class="mo">${monthsOf(w)}${w === now ? '<em>This Week</em>' : ''}</div>
+      <div class="mo">${monthsOf(w)}${w === now ? '<em>This Week</em>' : w < now ? `<em class="ago">${weekName(w)}</em>` : ''}</div>
       <div class="wd">${Array.from({length: 7}, (_, i) => plus(w, i)).map(d => `<span class="${d === today() ? 't' : ''}">${toDate(d).getDate()}</span>`).join('')}</div>
       <div class="nums${long}"><div><b><i style="${chip(s.g)}">${money(s.g)}</i></b><span>Groceries</span></div><div><b>${money(s.o)}</b><span>Other</span></div><div><b>${money(s.t)}</b><span>Total</span></div></div></button>`;
   }
@@ -273,13 +263,14 @@ function openDialog(html, focus) { $('dlg').innerHTML = html; if (!$('dlg').open
 function drawEdit() {
   openDialog(`<h2>${ed.kind === 't' ? 'Edit Tax' : 'Edit Item'}</h2><form data-form="edit">${ed.kind === 't' ? '' : kindButtons(ed.kind, 'ekind')}${moneyField('eamount', ed.amount, ed.kind === 't' ? 'Tax on the receipt' : 'Price')}${ed.kind === 't' ? TAXNOTE : nameField('ename', ed.name)}<p class="err" id="eerr" role="alert"></p><div class="two"><button type="button" class="del" data-act="delete">Delete</button><button class="main s">Save</button></div><button type="button" class="link" data-act="close">Cancel</button></form>`);
 }
+const wxRow = () => `<div class="wx"><h2>Weather</h2><p>${Weather.isOn() ? 'Your weather is showing in the background.' : 'The weather background is off.'}</p><button class="pill" data-act="${Weather.isOn() ? 'wxoff' : 'wxon'}">${Weather.isOn() ? 'Turn Weather Off' : 'Turn Weather On'}</button><p><a href="https://open-meteo.com/">Weather data by Open-Meteo.com</a></p></div>`;
 function drawBackup(msg = '') {
-  if (window.DEMO) return openDialog('<h2>Backup</h2><form><p>In the real app, this shows when everything was last backed up. The demo has nothing to back up.</p><button type="button" class="pill" data-act="close">Close</button></form>');
+  if (window.DEMO) return openDialog('<h2>Backup</h2><form><p>In the real app, this shows when everything was last backed up. The demo has nothing to back up.</p><button type="button" class="pill" data-act="close">Close</button></form>' + wxRow());
   const on = db.backup;
   const when = db.synced ? new Date(db.synced).toLocaleString('en-US', {weekday: 'long', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit'}) : '';
   openDialog(`<h2>Backup</h2><form data-form="backup"><p>${on ? (when ? `Everything was last backed up ${when}.` : 'Backup is set up but has not gone through yet.') : 'Backup is not set up yet. Everything is saved on this phone only.'}</p>
     <label for="blink">${on ? 'Backup link' : 'Paste the backup link'}<input id="blink" autocomplete="off" autocapitalize="none" spellcheck="false" value="${esc(on)}"></label>
-    <p class="err" role="alert">${esc(msg)}</p><div class="two"><button type="button" class="pill" data-act="close">Close</button><button class="main s" style="background:var(--deep)">${on ? 'Back Up Now' : 'Turn On'}</button></div></form>`);
+    <p class="err" role="alert">${esc(msg)}</p><div class="two"><button type="button" class="pill" data-act="close">Close</button><button class="main s" style="background:var(--deep)">${on ? 'Back Up Now' : 'Turn On'}</button></div></form>` + wxRow());
 }
 
 /* ---------- Taps and typing ---------- */
@@ -307,7 +298,6 @@ const acts = {
     st.day = isNow() ? today() : daysWithItems()[0] || st.week;
     st.daysOpen = !isNow(); go('add');
   },
-  undo,
   fold(b) { const d = b.dataset.day; st.open = st.open.includes(d) ? st.open.filter(x => x !== d) : [...st.open, d]; draw(); $('add').querySelector(`.fold[data-day="${d}"]`).focus({preventScroll: true}); },
   days() { st.daysOpen = true; draw(); },
   day(b) { blank(); st.daysOpen = true; st.day = b.dataset.day; st.store = ''; draw(); },
@@ -319,10 +309,17 @@ const acts = {
   notax() { st.taxOpen = false; st.err = st.tax = ''; draw(); },
   edit(b) { const e = db.entries[b.dataset.id]; ed = {...e, amount: plain(e.cents)}; drawEdit(); },
   ekind(b) { ed.amount = $('eamount').value; ed.name = $('ename').value; ed.kind = b.dataset.k; drawEdit(); },
-  delete() { const e = db.entries[ed.id]; change(`deleting ${money(e.cents)} ${label(e)}`, [{...e, deleted: true}]); acts.close(); draw(); },
+  delete() { const e = db.entries[ed.id]; change([{...e, deleted: true}]); acts.close(); draw(); },
   rename(b) { ed = {day: b.dataset.day, store: b.dataset.store}; openDialog(`<h2>Edit Store</h2><form data-form="rename"><label for="sname">Store name<input id="sname" autocomplete="off" autocapitalize="words" maxlength="60" value="${esc(ed.store)}"></label><div class="two"><button type="button" class="pill" data-act="close">Cancel</button><button class="main s">Save</button></div></form>`); },
   close() { $('dlg').close(); },
   tobackup() { drawBackup(); },
+  sky() { Weather.next(); draw(); },
+  async wxon(b) {
+    b.disabled = true; b.textContent = 'One sec';
+    st.wx = await Weather.turnOn();
+    if ($('dlg').open) drawBackup(st.wx); else if (st.view === 'home') draw();
+  },
+  wxoff() { Weather.turnOff(); st.wx = ''; if ($('dlg').open) drawBackup(); else draw(); },
   reset() { loadDemo(); acts.thisweek(); }
 };
 document.addEventListener('click', e => {
@@ -341,20 +338,20 @@ const forms = {
     const c = cents(st.amount);
     if (!c) { st.err = NEED; draw(); $('amount').focus(); return; }
     const e = {id: newId(), date: st.day, store: st.store, kind: st.kind, name: tidy(st.name), cents: c};
-    change(`${money(c)} ${label(e)}`, [e]);
+    change([e]);
     st.amount = st.name = st.err = ''; st.kind = 'g'; draw(); $('amount').focus();
   },
   tax() {
     const c = cents(st.tax);
     if (!c) { st.err = 'Type the tax amount, like 2.15.'; draw(); $('tax').focus(); return; }
-    change(`${money(c)} Tax`, [{id: newId(), date: st.day, store: st.store, kind: 't', name: '', cents: c}]);
+    change([{id: newId(), date: st.day, store: st.store, kind: 't', name: '', cents: c}]);
     st.taxOpen = false; st.tax = st.err = ''; draw();
   },
   edit() {
     const c = cents($('eamount').value), was = db.entries[ed.id];
     if (!c) { $('eerr').textContent = NEED; $('eamount').focus(); return; }
     const e = {...was, kind: ed.kind, cents: c, name: $('ename') ? tidy($('ename').value) : ''};
-    if (e.kind !== was.kind || e.cents !== was.cents || e.name !== was.name) change(`change to ${money(was.cents)} ${label(was)}`, [e]);
+    if (e.kind !== was.kind || e.cents !== was.cents || e.name !== was.name) change([e]);
     acts.close(); draw();
   },
   rename() {
@@ -363,7 +360,7 @@ const forms = {
     const list = itemsOf(day, store).map(e => ({...e, store: name}));
     if (db.visits[day]) db.visits[day] = db.visits[day].map(s => same(s, store) ? name : s);
     if (same(st.store, store)) st.store = name;
-    if (list.length && name !== store) change(`renaming ${store}`, list); else save();
+    if (list.length && name !== store) change(list); else save();
     acts.close(); draw();
   },
   async backup() {
@@ -427,13 +424,14 @@ function wake() {
     draw();
   }
 }
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { wake(); sync(); } });
-addEventListener('online', sync);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { wake(); sync(); Weather.refresh(); } });
+addEventListener('online', () => { sync(); Weather.refresh(); });
+setInterval(() => { if (!document.hidden) Weather.refresh(); }, 5 * 60e3);
 setInterval(wake, 30000);
 /* A link ending in #backup=<script id> turns the backup on by itself. */
 const id = location.hash.match(/^#backup=([\w-]{20,})$/)?.[1];
 if (id && !db.backup && !window.DEMO) connect(`https://script.google.com/macros/s/${id}/exec`);
-draw(); sync();
+draw(); sync(); Weather.refresh();
 navigator.storage?.persist?.().catch(() => {});
 try { navigator.serviceWorker?.register(window.DEMO ? '../sw.js' : 'sw.js').catch(() => {}); } catch (e) { /* works without it, just not offline */ }
 }

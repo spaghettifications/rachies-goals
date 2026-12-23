@@ -5,7 +5,11 @@ A simple weekly grocery tracker that opens from an iPhone Home Screen. Groceries
 - `index.html` is the blank version for real use.
 - `demo/` is the same app filled with sample weeks. It saves separately and never touches real items. "Start Demo Over" puts the samples back.
 
-Both use the same `app.js` and `app.css`, so a change to the app shows up in both. The logo is `logo.svg`, with letter shapes from the Pacifico font (SIL Open Font License). The cheer message, the weekly goal, the first week and the number of falling dollar bills are at the top of `app.js`. There is nothing to build or install.
+Both use the same `app.js` and `app.css`, so a change to the app shows up in both. The logo is `logo.svg`, with letter shapes from the Pacifico font (SIL Open Font License). The cheer message, the built-in stores, the weekly goal, the first week and the number of falling dollar bills are at the top of `app.js`. There is nothing to build or install.
+
+## Weather
+
+The background shows the current weather. The app asks for a location once, keeps a rough spot on the phone, and sends only that spot to [Open-Meteo](https://open-meteo.com/) (free for non-commercial use, no key). It can be turned off in View Weeks > Backup. All of it is in `weather.js`.
 
 ## Put it on the iPhone
 
