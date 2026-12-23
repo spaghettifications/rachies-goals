@@ -109,7 +109,7 @@ function goal() {
   shown = done;
   const words = left > 0
     ? `<text x="100" y="${done ? 106 : 112}" class="big-n">${miles(left)}</text><text x="100" y="${done ? 130 : 138}" class="big-w">${left === 100 ? 'mile' : 'miles'} left today</text>${done ? `<text x="100" y="150" class="big-s">${miles(done)} done</text>` : ''}`
-    : `<text x="100" y="84" class="big-e">${PRIZE}</text><text x="100" y="122" class="big-d">Mile done!</text><text x="100" y="146" class="big-w">${mi(done)} today</text>`;
+    : `<text x="100" y="84" class="big-e">${PRIZE}</text><text x="100" y="122" class="big-d">Mile done!</text><text x="100" y="146" class="big-w">${mi(done)}</text>`;
   return `<svg class="goal${left > 0 ? '' : ' done'}" viewBox="0 0 200 200" role="img" aria-label="${left > 0 ? `${mi(left)} left today` : `Mile done. ${mi(done)} today`}"><circle cx="100" cy="100" r="86" class="g-track"/><circle cx="100" cy="100" r="86" class="g-fill" transform="rotate(-90 100 100)" style="stroke-dasharray:${LEN};stroke-dashoffset:${at(done)};--from:${from};opacity:${done ? 1 : 0}"/>${words}</svg>`;
 }
 function weekCard(w) {
@@ -178,6 +178,7 @@ document.addEventListener('click', e => {
   else if (e.target === $('pop')) $('pop').close();
   else if (window.DEMO && e.target.closest('[data-act=reset]')) loadDemo();   // Start Demo Over, on the Budgeting screen
 });
+document.addEventListener('input', e => { if (e.target.closest('#pop')) $('m-err').textContent = ''; });
 document.addEventListener('submit', e => {
   if (e.target.dataset.more !== 'workout') return;
   e.preventDefault();
