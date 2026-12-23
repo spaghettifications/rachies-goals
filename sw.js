@@ -1,6 +1,6 @@
 // Keeps a copy of the app on the phone so it opens with no signal.
 const CACHE = 'rachies-goals';
-const FILES = ['./', 'app.css', 'app.js', 'logo.svg', 'weather.js', 'demo/', 'demo/sample.js', 'manifest.webmanifest', 'logo-icon-180.png', 'logo-icon-512.png'];
+const FILES = ['./', 'app.css', 'app.js', 'more.css', 'more.js', 'logo.svg', 'weather.js', 'demo/', 'demo/sample.js', 'demo/sample-more.js', 'manifest.webmanifest', 'logo-icon-180.png', 'logo-icon-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', e => {
