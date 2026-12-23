@@ -8,8 +8,10 @@ function doPost(e) {
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
+    const data = JSON.parse(e.postData.contents);
+    if (data.more) return reply({ok: true, more: keepMore(data.more, data.pull)});
     const sheet = getSheet();
-    const sent = JSON.parse(e.postData.contents).entries || [];
+    const sent = data.entries || [];
     const rows = sheet.getLastRow() > 1 ? sheet.getRange(2, 1, sheet.getLastRow() - 1, HEAD.length).getValues() : [];
     const at = {};
     rows.forEach((r, i) => { at[r[6]] = i; });
@@ -38,6 +40,46 @@ function doPost(e) {
   } finally {
     lock.releaseLock();
   }
+}
+
+// Exercise and Calories, each on a tab of its own. The Data column is what the app reads back; the rest is for people.
+const TABS = {
+  Exercise: {types: ['workout', 'list'], head: ['Date', 'Workout', 'Minutes'],
+    row: x => x.type === 'list' ? ['', 'Her list: ' + x.names.join(', '), ''] : [x.date, x.name, x.mins || '']},
+  Calories: {types: ['food'], head: ['Date', 'Food', 'Calories'], row: x => [x.date, x.name || 'Food', x.kcal]}
+};
+function keepMore(sent, pull) {
+  const all = [];
+  Object.keys(TABS).forEach(name => {
+    const tab = TABS[name], mine = sent.filter(x => tab.types.indexOf(x.type) >= 0);
+    if (!mine.length && !pull) return;
+    const book = SpreadsheetApp.getActiveSpreadsheet();
+    let sheet = book.getSheetByName(name);
+    if (!sheet) {
+      sheet = book.insertSheet(name, book.getSheets().length);
+      sheet.getRange(1, 1, 1, 7).setValues([tab.head.concat(['Deleted', 'Id', 'Updated', 'Data'])]).setFontWeight('bold');
+      sheet.setFrozenRows(1);
+    }
+    const count = sheet.getLastRow() - 1;
+    const rows = count > 0 ? sheet.getRange(2, 1, count, 7).getValues() : [];
+    const at = {}, fresh = [];
+    rows.forEach((r, i) => { at[r[4]] = i; });
+    const write = (first, list) => {
+      const range = sheet.getRange(first, 1, list.length, 7);
+      range.setNumberFormats(list.map(() => ['@', '@', '0', '@', '@', '@', '@']));
+      range.setValues(list.map(r => r.map(v => typeof v === 'string' && /^[=+']/.test(v) ? "'" + v : v)));
+    };
+    mine.forEach(x => {
+      const row = tab.row(x).concat([x.deleted ? 'yes' : '', x.id, String(x.updated), JSON.stringify(x)]);
+      const i = at[x.id];
+      if (i === undefined) fresh.push(row);
+      else if (Number(rows[i][5]) < x.updated) { write(i + 2, [row]); rows[i] = row; }
+    });
+    if (fresh.length) write(rows.length + 2, fresh);
+    if (pull) rows.concat(fresh).forEach(r => { if (r[6]) all.push(JSON.parse(r[6])); });
+  });
+  SpreadsheetApp.flush();
+  return all;
 }
 function getSheet() {
   const book = SpreadsheetApp.getActiveSpreadsheet();
