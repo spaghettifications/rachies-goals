@@ -1,7 +1,6 @@
 'use strict';
 {
 /* ---------- Easy things to change ---------- */
-const TITLE = "Rachie's Goals";
 const CHEER = "Good Job, Babe!";
 const GOAL = 10000;                 // weekly grocery goal, in cents
 const FIRST_WEEK = window.DEMO?.firstWeek || '2026-11-29';    // a Sunday
@@ -36,6 +35,8 @@ const weekName = w => {
   const n = gap(w, weekOf(today())) / 7, far = WORDS[Math.abs(n)] || Math.abs(n);
   return n === 0 ? 'This Week' : n === 1 ? 'Last Week' : n === -1 ? 'Next Week' : n > 0 ? far + ' Weeks Ago' : `In ${far} Weeks`;
 };
+const weekSpan = w => [w, plus(w, 6)].map(s => { const d = toDate(s); return d.toLocaleDateString('en-US', {month: 'short'}) + ' ' + ord(d.getDate()); }).join(' - ');
+const near = w => Math.abs(gap(w, weekOf(today()))) <= 7;   // this, last or next week
 function monthsOf(w) {   // 'December 2026', or 'Nov to Dec 2026' when a week has both
   const a = toDate(w), b = toDate(plus(w, 6)), name = (d, o) => d.toLocaleDateString('en-US', o);
   if (a.getMonth() === b.getMonth()) return name(a, {month: 'long', year: 'numeric'});
@@ -162,7 +163,7 @@ function drawRing(svg, cents) {
 const leftText = c => c <= GOAL ? [money(GOAL - c), 'Left for the Week'] : [money(c - GOAL), 'Over for the Week'];
 
 /* ---------- What is on screen ---------- */
-const st = {view: 'home', week: weekOf(today()), day: today(), store: '', now: today()};
+const st = {view: 'home', week: weekOf(today()), day: today(), store: '', now: today(), open: []};
 const blank = () => { st.kind = 'g'; st.amount = st.name = st.tax = st.err = st.typed = ''; st.taxOpen = st.picking = st.daysOpen = false; };
 blank();
 const isNow = () => st.week === weekOf(today());
@@ -180,9 +181,9 @@ function go(view) { st.view = view; draw(); if (view !== 'weeks') scrollTo(0, 0)
 
 function drawHome() {
   const w = weekSums(st.week), d = sums(today(), today()), now = isNow();
-  $('title').textContent = TITLE;
   $('demo').hidden = !window.DEMO;
   $('demo').innerHTML = window.DEMO ? 'Demo with sample items<button class="link" data-act="reset">Start Demo Over</button>' : '';
+  $('add-item').textContent = '+ Add Item For ' + (near(st.week) ? weekName(st.week) : weekSpan(st.week));
   $('past').hidden = now;
   $('past').innerHTML = now ? '' : `<div><b>${weekName(st.week)}</b>${shortDate(st.week)} to ${shortDate(plus(st.week, 6))}</div><button class="pill" data-act="thisweek">This Week</button>`;
   $('sums').className = 'sums' + (now ? '' : ' one') + (w.t >= 100000 ? ' long' : '');
@@ -205,6 +206,12 @@ function storeCard(day, store, form = '') {
   return `<section class="store"><header><button class="name" data-act="rename" ${at} aria-label="Rename ${esc(store)}"><h3>${esc(store)}</h3></button>${form ? '' : `<button class="link" data-act="here" ${at}>+ Add</button>`}</header>${itemsOf(day, store).map(itemRow).join('')}${form}</section>`;
 }
 const daySection = day => `<h2 class="day old">${dayTitle(day)}</h2>${storesOn(day).filter(s => itemsOf(day, s).length).map(s => storeCard(day, s)).join('')}`;
+
+/* On the add screen the other days stay folded until tapped. */
+const foldedDay = day => {
+  const open = st.open.includes(day);
+  return `<button class="fold" data-act="fold" data-day="${day}" aria-expanded="${open}"><span>${dayTitle(day)}</span><b>${money(sums(day, day).t)}</b></button>${open ? storesOn(day).filter(s => itemsOf(day, s).length).map(s => storeCard(day, s)).join('') : ''}`;
+};
 
 const kindButtons = (k, act) => `<div class="kind" role="group" aria-label="Type">${[['g', 'Groceries'], ['o', 'Other']].map(([v, n]) => `<button type="button" data-act="${act}" data-k="${v}" aria-pressed="${k === v}">${n}</button>`).join('')}</div>`;
 const moneyField = (id, v, text) => `<label for="${id}">${text} <em>*</em><span class="money"><input id="${id}" inputmode="decimal" autocomplete="off" placeholder="0.00" maxlength="10" value="${esc(v)}" aria-required="true"></span></label>`;
@@ -230,13 +237,13 @@ function drawAdd() {
   drawRing($('mr'), w.g);
   const isToday = st.day === today();
   const chips = Array.from({length: 7}, (_, i) => plus(st.week, i)).map(d => `<button data-act="day" data-day="${d}" class="${d === st.day ? 'on' : ''}" aria-pressed="${d === st.day}"><small>${toDate(d).toLocaleDateString('en-US', {weekday: 'short'})}</small>${toDate(d).getDate()}</button>`).join('');
-  $('ab').innerHTML = `${isNow() ? '' : `<p style="font-weight:700;color:var(--soft);margin-top:8px">${weekName(st.week)}</p>`}
+  $('ab').innerHTML = `<h2 class="wk"><b>${weekName(st.week)}:</b> ${weekSpan(st.week)}</h2>
     <h2 class="day">${dayTitle(st.day)}</h2>
     ${st.daysOpen ? `<div class="days">${chips}</div>` : '<button class="link" data-act="days">Different day?</button>'}
     ${stores.map(s => storeCard(st.day, s, !st.picking && same(s, st.store) ? addForm() : '')).join('')}
     ${st.picking ? storeForm() : `<button class="big" data-act="newstore">${!stores.length ? askStore() : isToday ? 'Going to Another Store Today?' : 'Add Another Store'}</button>`}
     <div class="undo-slot" style="text-align:center;margin-top:12px"></div>
-    ${daysWithItems().filter(d => d !== st.day).map(daySection).join('')}`;
+    ${daysWithItems().filter(d => d !== st.day).map(foldedDay).join('')}`;
 }
 
 const STAR = `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 5L63 34L95 38L71 60L78 92L50 76L22 92L29 60L5 38L37 34Z" fill="#ffd23c" stroke="#f0b90b" stroke-width="6" stroke-linejoin="round"/><circle cx="41" cy="48" r="4" fill="#6b4300"/><circle cx="59" cy="48" r="4" fill="#6b4300"/><path d="M38 58Q50 71 62 58" fill="none" stroke="#6b4300" stroke-width="4.5" stroke-linecap="round"/></svg>`;
@@ -296,11 +303,12 @@ const acts = {
   thisweek() { st.week = weekOf(today()); go('home'); },
   week(b) { st.week = b.dataset.week; go('home'); },
   add() {
-    blank(); st.store = '';
+    blank(); st.store = ''; st.open = [];
     st.day = isNow() ? today() : daysWithItems()[0] || st.week;
     st.daysOpen = !isNow(); go('add');
   },
   undo,
+  fold(b) { const d = b.dataset.day; st.open = st.open.includes(d) ? st.open.filter(x => x !== d) : [...st.open, d]; draw(); $('add').querySelector(`.fold[data-day="${d}"]`).focus({preventScroll: true}); },
   days() { st.daysOpen = true; draw(); },
   day(b) { blank(); st.daysOpen = true; st.day = b.dataset.day; st.store = ''; draw(); },
   here(b) { blank(); st.day = b.dataset.day; st.week = weekOf(st.day); st.store = b.dataset.store; st.daysOpen = !isNow(); go('add'); $('amount')?.focus(); },
