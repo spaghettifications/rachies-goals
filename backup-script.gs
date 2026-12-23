@@ -42,11 +42,9 @@ function doPost(e) {
   }
 }
 
-// Exercise and Calories, each on a tab of its own. The Data column is what the app reads back; the rest is for people.
+// Exercise, on a tab of its own. The Data column is what the app reads back; the rest is for people.
 const TABS = {
-  Exercise: {types: ['workout', 'list'], head: ['Date', 'Workout', 'Minutes'],
-    row: x => x.type === 'list' ? ['', 'Her list: ' + x.names.join(', '), ''] : [x.date, x.name, x.mins || '']},
-  Calories: {types: ['food'], head: ['Date', 'Food', 'Calories'], row: x => [x.date, x.name || 'Food', x.kcal]}
+  Exercise: {types: ['workout'], head: ['Date', 'Workout', 'Minutes'], row: x => [x.date, x.name, x.mins || '']}
 };
 function keepMore(sent, pull) {
   const all = [];
