@@ -154,7 +154,7 @@ function drawRing(svg, cents) {
 const leftText = c => c <= GOAL ? [money(GOAL - c), 'Left for the Week'] : [money(c - GOAL), 'Over for the Week'];
 
 /* ---------- What is on screen ---------- */
-const st = {view: 'home', week: weekOf(today()), day: today(), store: '', now: today(), open: []};
+const st = {view: 'home', week: weekOf(today()), day: today(), store: '', now: today()};
 const blank = () => { st.kind = 'g'; st.amount = st.name = st.tax = st.err = st.typed = ''; st.taxOpen = st.picking = st.daysOpen = false; };
 blank();
 const isNow = () => st.week === weekOf(today());
@@ -218,15 +218,17 @@ const itemsOf = (day, store) => live().filter(e => e.date === day && same(e.stor
 const itemRow = e => `<button class="item" data-act="edit" data-id="${esc(e.id)}"><span>${esc(label(e))}${e.kind === 't' ? '<small>Counts in Other</small>' : e.kind === 'o' && e.name ? '<small>Other</small>' : ''}</span><b>${money(e.cents)}</b></button>`;
 function storeCard(day, store, form = '') {
   const at = `data-day="${day}" data-store="${esc(store)}"`;
-  return `<section class="store"><header><button class="name" data-act="rename" ${at} aria-label="Rename ${esc(store)}"><h3>${esc(store)}</h3></button>${form ? '' : `<button class="link" data-act="here" ${at}>+ Add</button>`}</header>${itemsOf(day, store).map(itemRow).join('')}${form}</section>`;
+  return `<section class="store"><header><button class="name" data-act="rename" ${at} aria-label="Rename ${esc(store)}"><h3>${esc(store)}</h3></button>${form ? '' : `<button class="link" data-act="here" ${at}>+ Add</button>`}</header>${form || itemsOf(day, store).map(itemRow).join('')}</section>`;
 }
 const daySection = day => `<h2 class="day old">${dayTitle(day)}</h2>${storesOn(day).filter(s => itemsOf(day, s).length).map(s => storeCard(day, s)).join('')}`;
 
-/* On the add screen the other days stay folded until tapped. */
-const foldedDay = day => {
-  const open = st.open.includes(day);
-  return `<button class="fold" data-act="fold" data-day="${day}" aria-expanded="${open}"><span>${dayTitle(day)}</span><b>${money(sums(day, day).t)}</b></button>${open ? storesOn(day).filter(s => itemsOf(day, s).length).map(s => storeCard(day, s)).join('') : ''}`;
-};
+/* Under the form: everything in the week, last added first. Ids start with the time an item was added, so editing one doesn't move it. */
+function recentList() {
+  const list = live().filter(e => weekOf(e.date) === st.week).sort((a, b) => b.id.localeCompare(a.id));
+  const when = d => d === today() ? 'Today' : toDate(d).toLocaleDateString('en-US', {weekday: 'long'});
+  return !list.length ? '' : `<section class="store recent"><header><h3>${isNow() ? "This Week's Items" : 'Items That Week'}</h3></header>${list.map((e, i) =>
+    `<button class="item" data-act="edit" data-id="${esc(e.id)}"><span>${esc(label(e))}${i ? '' : '<em>Most Recent</em>'}<small>${esc(e.store)}, ${when(e.date)}${e.kind === 't' ? ', counts in Other' : e.kind === 'o' && e.name ? ', Other' : ''}</small></span><b>${money(e.cents)}</b></button>`).join('')}</section>`;
+}
 
 const kindButtons = (k, act) => `<div class="kind" role="group" aria-label="Type">${[['g', 'Groceries'], ['o', 'Other']].map(([v, n]) => `<button type="button" data-act="${act}" data-k="${v}" aria-pressed="${k === v}">${n}</button>`).join('')}</div>`;
 const moneyField = (id, v, text) => `<label for="${id}">${text} <em>*</em><span class="money"><input id="${id}" inputmode="decimal" autocomplete="off" placeholder="0.00" maxlength="10" value="${esc(v)}" aria-required="true"></span></label>`;
@@ -255,9 +257,9 @@ function drawAdd() {
   $('dayt').textContent = title; $('dayt').style.setProperty('--n', title.length);   // sized to stay on one line
   const chips = Array.from({length: 7}, (_, i) => plus(st.week, i)).map(d => `<button data-act="day" data-day="${d}" class="${d === st.day ? 'on' : ''}" aria-pressed="${d === st.day}"><small>${toDate(d).toLocaleDateString('en-US', {weekday: 'short'})}</small>${toDate(d).getDate()}</button>`).join('');
   $('ab').innerHTML = `${st.daysOpen ? `<div class="days">${chips}</div>` : '<div class="mid"><button class="pill" data-act="days">Different day?</button></div>'}
-    ${stores.map(s => storeCard(st.day, s, !st.picking && same(s, st.store) ? addForm() : '')).join('')}
+    ${st.store && !st.picking ? storeCard(st.day, st.store, addForm()) : ''}
     ${st.picking ? storeForm() : `<button class="big" data-act="newstore">${!stores.length ? askStore() : isToday ? 'Going to Another Store Today?' : 'Add Another Store'}</button>`}
-    ${daysWithItems().filter(d => d !== st.day).map(foldedDay).join('')}`;
+    ${recentList()}`;
 }
 
 let seen = null, lit = null;
@@ -282,6 +284,9 @@ function drawWeeks() {
   lit = new IntersectionObserver(list => list.forEach(e => e.target.classList.toggle('lit', e.isIntersecting)), {rootMargin: '80px'});
   $('weeks').querySelectorAll('.week').forEach(w => lit.observe(w));
 }
+
+/* For the Budgeting button on the opening screen (more.js), so its face always matches the ones in here. */
+window.Budget = {GOAL, money, colour, drawRing, drop, week: () => weekSums(weekOf(today()))};
 
 /* ---------- Pop-ups ---------- */
 let ed = null;
@@ -324,11 +329,10 @@ const acts = {
   thisweek() { st.week = weekOf(today()); go('home'); },
   week(b) { st.week = b.dataset.week; go('home'); },
   add() {
-    blank(); st.store = ''; st.open = [];
+    blank(); st.store = '';
     st.day = isNow() ? today() : daysWithItems()[0] || st.week;
     st.daysOpen = !isNow(); go('add');
   },
-  fold(b) { const d = b.dataset.day; st.open = st.open.includes(d) ? st.open.filter(x => x !== d) : [...st.open, d]; draw(); $('add').querySelector(`.fold[data-day="${d}"]`).focus({preventScroll: true}); },
   days() { st.daysOpen = true; draw(); },
   day(b) { blank(); st.daysOpen = true; st.day = b.dataset.day; st.store = ''; draw(); },
   here(b) { blank(); st.day = b.dataset.day; st.week = weekOf(st.day); st.store = b.dataset.store; st.daysOpen = !isNow(); go('add'); $('amount')?.focus(); },
