@@ -27,6 +27,7 @@ body:is([data-tab=exercise],[data-tab=kids]) #bills{display:none}
 .backup{display:flex;align-items:center;gap:7px;background:var(--card);border-radius:99px;padding:0 16px;font-size:15px;font-weight:700;color:var(--deep)}.backup svg{width:21px}
 .demo{background:var(--card);border-radius:99px;padding:2px 14px;font-size:15px;color:var(--soft)}
 .note.warn{background:var(--card);text-align:center;margin-top:12px}
+@media(max-width:350px){#start .tab{gap:8px;padding-inline:12px}#start .tab svg{width:29%}#start .tab b{font-size:21px}#start .tab small{font-size:13px;margin-top:4px;padding:3px 9px}}
 /* Exercise */
 .ask{background:var(--card);border-radius:28px;padding:14px;margin-top:14px;text-align:center}
 .ask h2{font-size:22px;font-weight:800;margin-bottom:10px}
@@ -86,6 +87,11 @@ select:focus-visible{outline:3px solid var(--deep);outline-offset:2px}
 #fun span{display:block;animation:sway var(--s) ease-in-out infinite alternate}
 .yay{position:fixed;inset:0;z-index:9;overflow:hidden;pointer-events:none}
 .yay i{position:absolute;left:50%;top:45%;font-size:var(--z);font-style:normal;animation:yay 1.5s cubic-bezier(.15,.7,.4,1) both}
+/* Sundays */
+.hammock{display:block}
+.cal .rest{background:#fff3d9}.cal .rest .hammock{width:98%;margin-top:8px}.cal .rest span{font-size:min(12px,3.1vw);line-height:1.15;margin-top:4px;color:#7a4517}
+.break .hammock{width:170px;margin:2px auto 4px}.break h2{margin-bottom:2px}.break p{font-weight:600;margin-bottom:18px}
+#exercise .all .now{--band:#c9a2fb}#kids .all .now{--band:#ffc063}
 /* Kids */
 .prog{display:inline-block;background:var(--mint);border-radius:99px;padding:3px 16px;font-weight:800;font-size:17px}
 .pop .prog{margin-top:8px}
