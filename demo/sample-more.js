@@ -1,7 +1,7 @@
 'use strict';
 /* Sample workouts and kids' days for the demo, for the last several weeks up to today: some full miles, some partial days, some rest days.
    Miles are in hundredths. Today starts with 0.2 done, so the tour shows 0.8 left. */
-DEMO.sample = DEMO.week + ' kids';   // change the word to give every demo fresh samples
+DEMO.sample = DEMO.week + ' writing';   // change the word to give every demo fresh samples
 DEMO.workouts = () => {
   const all = {}; let n = 0;
   const day = back => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - back); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
@@ -12,7 +12,7 @@ DEMO.workouts = () => {
   add(0, O('Dancing', 20, 15));
   return all;
 };
-/* Most days have all three, some miss one, and today starts with only New Word done. */
+/* Most days have all four, some miss one, and today starts with only New Word done. */
 DEMO.kids = () => {
   const all = {};
   const day = back => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - back); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
@@ -23,6 +23,7 @@ DEMO.kids = () => {
   for (let back = 48; back >= 0; back--) {
     const [sign, spoken] = WORDS[back % WORDS.length], [what, note] = FAITH[back % FAITH.length];
     if (back % 9 !== 4) add(back, 'word', {sign, spoken});
+    if (back && back % 8 !== 5) add(back, 'writing', {});
     if (back && back % 6 !== 5) add(back, 'outside', {note: PLACES[back % PLACES.length]});
     if (back && back % 10 !== 4) add(back, what, {note});
   }

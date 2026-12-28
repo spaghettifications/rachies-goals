@@ -5,7 +5,7 @@ A simple weekly grocery tracker, one mile a day exercise tracker and daily kids 
 - `index.html` is the blank version for real use.
 - `demo/` is the same app filled with sample weeks. It saves separately and never touches real items. "Start Demo Over" puts the samples back.
 
-Both use the same `app.js` and `app.css`, so a change to the app shows up in both. The logo is `logo.svg`, with letter shapes from the Pacifico font (SIL Open Font License). The medals, the colors, the built-in stores, the weekly goal, the first week and the number of falling dollar bills are at the top of `app.js`. There is nothing to build or install.
+Both use the same `app.js` and `app.css`, so a change to the app shows up in both. The logo is `logo.svg`, with letter shapes from the Pacifico font (SIL Open Font License). The prizes, the colors, the built-in stores, the weekly goal, the first week and the number of falling dollar bills are at the top of `app.js`. The turning trophies are `trophy-gold.webp` and `trophy-silver.webp`, 48 pictures side by side in each. There is nothing to build or install.
 
 ## Exercise
 
@@ -13,7 +13,7 @@ The opening screen and Exercise are in `more.js` and `more.css`, with sample dat
 
 ## Kids
 
-New Word, Outside and Faith, every day. It is also in `more.js`, with its list at the top. Any one of the four Faith choices clears Faith.
+Faith, New Word, Writing and Outside, every day. Writing started on December 28, 2026, so days before that don't ask for it. It is also in `more.js`, with its list at the top. Any one of the four Faith choices clears Faith.
 
 ## Backing up Exercise and Kids
 

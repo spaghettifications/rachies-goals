@@ -10,10 +10,15 @@ h1,h2,h3,p{margin:0}
 [hidden]{display:none!important}
 #home{display:flex;flex-direction:column}
 .top{display:flex;align-items:center;justify-content:space-between;gap:10px}
-h1{line-height:0;margin:-6px 0 -4px -6px}#logo{width:min(48vw,24dvh,190px);height:auto}
+h1{line-height:0}
 .pill{flex:none;background:var(--card);border:2px solid var(--line);border-radius:99px;padding:0 16px;white-space:nowrap;font-weight:700;color:var(--deep)}
 #demo{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:15px;color:var(--soft)}
-@media(max-width:350px){.top .pill{padding:0 11px;font-size:15px}}
+/* The same top on every screen: Back, the name, and View All Weeks. The two sides match in width, so the name stays centered when it fits. */
+.bar .top{width:100%}
+.bar .top h2{font-size:min(23px,5.6vw);font-weight:800;white-space:nowrap}
+.bar .top .pill{padding:0 13px;font-size:min(16px,4.1vw)}
+.bar .gap{width:64px}
+@media(max-width:350px){.bar .top{gap:4px}.bar .top .pill{padding:0 9px}.bar .top h2{font-size:17px}}
 #past{background:var(--mint);border-radius:18px;padding:12px 16px;margin-top:12px;display:flex;align-items:center;justify-content:space-between;gap:10px}
 #past b{display:block;font-size:20px}
 .sums{background:var(--card);border-radius:22px;padding:10px 18px 12px;margin-top:14px;display:grid;grid-template-columns:1fr auto auto;column-gap:22px;align-items:baseline}
@@ -84,7 +89,10 @@ dialog h2{font-size:22px}
 .del{background:#fde4e7;color:#a81226;border-radius:18px;font-weight:800;min-height:54px}
 .week{display:block;width:100%;background:var(--card);border:3px solid var(--line);border-radius:26px;padding:10px 11px 14px;margin-bottom:12px;position:relative;text-align:center}
 .week.now{border-color:var(--deep)}
-.week.next{border-style:dashed}
+/* Next week is all gray, here and in more.css. */
+.week.next{filter:grayscale(1);background:#e2e2e2;border-color:#a9a9a9}
+.week.next i{background:#666!important}
+.next .tags em{background:#666;color:#fff}
 .week.gold{border-color:#f0b90b;background:#fffaf0}
 .week.silver{border-color:#a9b4c0;background:#f8fafc}
 .nums{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-top:8px}
@@ -111,7 +119,9 @@ dialog h2{font-size:22px}
 .blink{animation:blink 4.5s infinite;transform-box:fill-box;transform-origin:center}
 @media(prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}#bills{display:none}}
 .nums i{margin:0;padding:1px 8px}.week{scroll-margin:120px 0 90px}.week:first-of-type{margin-top:12px}
-#jump{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 16px);width:auto;white-space:nowrap;padding:0 26px;min-height:54px;font-size:18px;background:var(--deep);color:#fff;border-radius:99px;box-shadow:0 4px 16px #173d2855;z-index:4}
+.jump{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 16px);width:auto;white-space:nowrap;padding:0 26px;min-height:54px;font-size:18px;background:var(--deep);color:#fff;border-radius:99px;box-shadow:0 4px 16px #173d2855;z-index:4}
+/* Keeps it centered while pressed; .main:active alone would slide it out from under her finger. */
+.jump:active{transform:translateX(-50%) scale(.98)}
 .wk{background:var(--deep);color:#fff;border-radius:18px;padding:10px 14px;margin-top:8px;font-size:18px;font-weight:500;text-align:center;line-height:1.25}.wk b{font-weight:800}
 .fold{display:flex;width:100%;align-items:center;gap:10px;text-align:left;background:var(--card);border-radius:18px;padding:8px 16px;margin-top:10px;min-height:56px;font-weight:700;line-height:1.25}
 .fold span{flex:1}.fold b{font-variant-numeric:tabular-nums}
@@ -171,8 +181,16 @@ input{scroll-margin:200px 0 90px}
 .pour .fall.mid,.storm .fall.mid{background-size:100px 300px;background-position:55px 130px;animation-duration:.48s}
 .tags{display:flex;align-items:center;justify-content:space-between;min-height:38px;padding:0 4px}
 .tags em{font-style:normal;font-weight:800;font-size:15px;background:var(--deep);color:#fff;border-radius:99px;padding:3px 12px}.tags .ago{background:var(--mint);color:var(--ink)}
-.prize{font-size:32px;line-height:1.1;letter-spacing:4px}
+.prize{display:flex;align-items:center;gap:6px;font-size:32px;line-height:1.1}
+/* 48 pictures of a real 3D trophy making half a turn, side by side. Both halves look the same, so it loops as a full turn. */
+.trophy{--pic:url(trophy-gold.webp);position:relative;width:46px;height:50.6px;margin:-4px 0;background:var(--pic) 0 0/4800% 100%;animation:turn 3s steps(48) infinite}
+.silver .trophy{--glow:#7fa9d6;--pic:url(trophy-silver.webp)}
+.trophy::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,#fff0 44%,#ffffffd9 50%,#fff0 56%) 130% 0/300% 100% no-repeat;-webkit-mask:var(--pic) 0 0/4800% 100%;mask:var(--pic) 0 0/4800% 100%;animation:turnmask 3s steps(48) infinite,glint 3s ease-in-out infinite}
+.trophy::before{content:"";position:absolute;z-index:1;right:3px;top:-3px;width:17px;height:17px;background:var(--glow,#ffbf00);filter:drop-shadow(0 0 1px #fff);clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%);animation:twinkle 3s ease-in-out infinite}
+@keyframes turn{to{background-position:-2208px 0}}
+@keyframes turnmask{to{-webkit-mask-position:-2208px 0;mask-position:-2208px 0}}
+@keyframes glint{0%,25%{background-position:130% 0}70%,100%{background-position:-30% 0}}
+@keyframes twinkle{0%,55%,100%{transform:scale(0) rotate(0)}72%{transform:scale(1) rotate(45deg)}}
 .mo{font-size:19px;font-weight:800;line-height:1.25;padding:4px 4px 2px;text-wrap:balance}
-#weeks .bar .top{width:100%}
 @media(max-height:600px){#ring.fire{margin:32px 0 16px;flex-basis:90px;min-height:90px}}
 @media(max-width:380px){.sums:not(.long){column-gap:16px}.sums:not(.long) b{font-size:20px}}
