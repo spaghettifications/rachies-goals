@@ -85,7 +85,8 @@ dialog h2{font-size:22px}
 .week{display:block;width:100%;background:var(--card);border:3px solid var(--line);border-radius:26px;padding:10px 11px 14px;margin-bottom:12px;position:relative;text-align:center}
 .week.now{border-color:var(--deep)}
 .week.next{border-style:dashed}
-.week.win{border-color:#f0b90b;background:#fffaf0}
+.week.gold{border-color:#f0b90b;background:#fffaf0}
+.week.silver{border-color:#a9b4c0;background:#f8fafc}
 .nums{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-top:8px}
 .nums b{display:block;font-size:24px;line-height:1.2;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
 .nums .long b{font-size:18px;line-height:29px}
