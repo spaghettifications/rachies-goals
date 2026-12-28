@@ -1,7 +1,7 @@
 'use strict';
 /* Sample workouts and kids' days for the demo, for the last several weeks up to today: some full miles, some partial days, some rest days.
    Miles are in hundredths. Today starts with 0.2 done, so the tour shows 0.8 left. */
-DEMO.sample = DEMO.week + ' writing';   // change the word to give every demo fresh samples
+DEMO.sample = DEMO.week + ' wordbook';   // change the word to give every demo fresh samples
 DEMO.workouts = () => {
   const all = {}; let n = 0;
   const day = back => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - back); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
@@ -23,9 +23,12 @@ DEMO.kids = () => {
   for (let back = 48; back >= 0; back--) {
     const [sign, spoken] = WORDS[back % WORDS.length], [what, note] = FAITH[back % FAITH.length];
     if (back % 9 !== 4) add(back, 'word', {sign, spoken});
+    /* Some days have more than one, each saved on its own like the app does now. */
+    if (back % 5 === 1) { const id = `kid-${day(back)}-word-more`; all[id] = {id, type: 'kid', date: day(back), what: 'word', sign: '', spoken: ['Ladder', 'Blanket', 'Triangle', 'Whisper'][back % 4], note: '', updated: 1}; }
     if (back && back % 8 !== 5) add(back, 'writing', {});
     if (back && back % 6 !== 5) add(back, 'outside', {note: PLACES[back % PLACES.length]});
     if (back && back % 10 !== 4) add(back, what, {note});
   }
+  [['Mama', 1, 1], ['Dada', 1, 1], ['Milk', 1, 0], ['Ball', 0, 1], ['Dog', 1, 1], ['All done', 1, 0], ['Banana', 0, 1]].forEach(([text, signed, spoken], i) => { const id = 'demo-known-' + i; all[id] = {id, type: 'known', sign: signed ? text : '', spoken: spoken ? text : '', updated: 1}; });
   return all;
 };
