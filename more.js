@@ -292,21 +292,27 @@ const allWords = () => Object.values(db.items).filter(x => !x.deleted && (x.type
   .sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.updated - a.updated).flatMap(wordsOf);
 const dayWords = day => wordItems(day).flatMap(wordsOf);
 const different = list => new Set(list.map(w => low(w.text))).size;   // a word learned both ways, or twice, is one word
-const wordRow = w => `<button class="word" data-go="word" data-id="${esc(w.id)}" data-i="${w.i}"><b>${esc(w.text)}</b>${w.sign ? '<span class="signed">Signed</span>' : ''}${w.spoken ? '<span>Spoken</span>' : ''}</button>`;
+const SIGNED = '<i aria-hidden="true">👌</i>Signed', SPOKEN = TALK + 'Spoken';
+const wordRow = (w, note = '') => `<button class="word" data-go="word" data-id="${esc(w.id)}" data-i="${w.i}"><b>${esc(w.text)}${note && `<small>${note}</small>`}</b>${w.sign ? `<span class="signed">${SIGNED}</span>` : ''}${w.spoken ? `<span>${SPOKEN}</span>` : ''}</button>`;
 /* A day's words, from its New Word box. */
 function drawWords() {
   const list = dayWords(kd.date);
   if (!list.length) return go.addword();
   pop(`<h2>${TALK} New Words</h2><p>${dayTitle(kd.date)}</p><div class="wordlist">${list.map(wordRow).join('')}</div><p class="tip">Tap a word to fix or delete it.</p><button class="main s" data-go="addword">+ Add Word</button><button class="link" data-go="wordsback" style="width:100%;margin-top:8px">Close</button>`);
 }
-/* The Word Book: every word, newest day first, then the ones they already knew. */
+/* The Word Book: every word, newest day first and then the ones they already knew, or all together from A to Z. Her choice is remembered. */
 function drawBook() {
-  if (!$('book-list')) $('kids').innerHTML = topBar('Kids') + `<section class="ask book"><p class="count" id="book-count"></p><button class="big" data-go="addknown">+ Add Already Known</button><input id="book-find" type="search" autocomplete="off" autocapitalize="none" aria-label="Search the words" placeholder="Search the words" value="${esc(st.find)}"></section><div id="book-list"></div>`;
+  if (!$('book-list')) $('kids').innerHTML = topBar('Kids') + `<section class="ask book"><h2>Words Zeek knows</h2><div class="count" id="book-count"></div><button class="big" data-go="addknown">Does Zeek already know some words? <span>Add them here!</span></button><input id="book-find" type="search" autocomplete="off" autocapitalize="none" aria-label="Search the words" placeholder="Search the words" value="${esc(st.find)}"><div class="kind" id="book-sort" role="group" aria-label="Sort the words"></div></section><div id="book-list"></div>`;
   const all = allWords(), find = low(tidy(st.find)), list = all.filter(w => low(w.text).includes(find)), days = [...new Set(list.map(w => w.date))];
-  $('book-count').innerHTML = `<b>${comma(different(all))}</b>${different(all) === 1 ? 'word' : 'words'} learned so far`;
+  /* A word he both signs and says counts in each of those, and once in the total. */
+  $('book-count').innerHTML = [[SIGNED, all.filter(w => w.sign)], [SPOKEN, all.filter(w => w.spoken)], ['Total', all]].map(([name, these]) => `<div><b>${comma(different(these))}</b><span>${name}</span></div>`).join('');
   const year = d => d.slice(0, 4) === today().slice(0, 4) ? '' : ', ' + d.slice(0, 4);
-  $('book-list').innerHTML = days.map(d => { const these = list.filter(w => w.date === d);
-    return `<section class="wkcard${d ? '' : ' known'}"><header><b>${d ? dayTitle(d) + year(d) : 'Already Known'}</b>${these.length}</header><div class="wordlist">${these.map(wordRow).join('')}</div></section>`; }).join('')
+  const card = (title, these, row, known) => `<section class="wkcard${known ? ' known' : ''}"><header><b>${title}</b>${these.length}</header><div class="wordlist">${these.map(row).join('')}</div></section>`;
+  const az = db.sort === 'az', letter = w => /^\p{L}/u.test(w.text) ? w.text[0].normalize('NFD')[0].toUpperCase() : '#';
+  $('book-sort').innerHTML = [['new', 'Most Recent'], ['az', 'A to Z']].map(([id, name]) => `<button data-go="sort" data-sort="${id}" aria-pressed="${az === (id === 'az')}">${name}</button>`).join('');
+  $('book-list').innerHTML = (az
+    ? [...new Set(list.sort((a, b) => a.text.localeCompare(b.text, 'en', {sensitivity: 'base'})).map(letter))].map(l => card(l, list.filter(w => letter(w) === l), w => wordRow(w, w.date ? say(w.date, {month: 'short', day: 'numeric'}) + year(w.date) : 'Already known')))
+    : days.map(d => card(d ? dayTitle(d) + year(d) : 'Already Known', list.filter(w => w.date === d), w => wordRow(w), !d))).join('')
     || `<p class="note warn">${find ? 'No words match that.' : 'No words yet. Add one with New Word, or add the ones they already know here.'}</p>`;
 }
 let wd = null;   // the word being added or changed. from: 'day', 'known' or 'book'
@@ -314,9 +320,9 @@ let how = {sign: false, spoken: true};   // starts the way the last word was add
 function drawWordForm() {
   const was = wd.id && wordsOf(db.items[wd.id])[wd.i], known = wd.from === 'known', on = was || how;
   const mark = (id, name) => `<button type="button" data-go="mark" id="w-${id}" aria-pressed="${!!on[id]}">${name}</button>`;
-  pop(`<h2>${TALK} ${was ? 'Edit Word' : known ? 'Add Already Known' : 'New Word'}</h2><p>${known ? 'Words they knew before this app. Add as many as you like.' : was && !was.date ? 'Already Known' : dayTitle(was ? was.date : kd.date)}</p>
+  pop(`<h2>${TALK} ${was ? 'Edit Word' : known ? 'Words Zeek Knows' : 'New Word'}</h2><p>${known ? 'Add words Zeek already knew before this app, as many as you like.' : was && !was.date ? 'Already Known' : dayTitle(was ? was.date : kd.date)}</p>
     <form data-more="word"><label for="w-text">What word? <em>*</em><input id="w-text" autocomplete="off" autocapitalize="words" enterkeyhint="done" maxlength="120" placeholder="Like Thank you" value="${esc(was?.text)}" aria-required="true"></label>
-    <div><b class="ways">How do they know it? Pick one or both.</b><div class="kind" role="group" aria-label="How they know it">${mark('sign', 'Signed')}${mark('spoken', 'Spoken')}</div></div>
+    <div><b class="ways">How do they know it? Pick one or both.</b><div class="kind" role="group" aria-label="How they know it">${mark('sign', SIGNED)}${mark('spoken', SPOKEN)}</div></div>
     <p class="err" id="m-err" role="alert"></p>${known ? `<p class="added" role="status">${wd.added.length ? `<b>Added:</b> ${wd.added.map(esc).join(', ')}` : ''}</p>` : ''}
     <div class="two">${was ? '<button type="button" class="del" data-go="worddel">Delete</button>' : `<button type="button" class="pill" data-go="wordback">${known ? 'Done' : 'Cancel'}</button>`}<button class="main s">${was ? 'Save' : 'Add'}</button></div>${was ? '<button type="button" class="link" data-go="wordback">Cancel</button>' : ''}</form>`);
   if (!was) $('w-text').focus();
@@ -378,6 +384,7 @@ const go = {
   quick(b) { $('m-mi').value = b.dataset.n; },
   delete() { put({...ed, deleted: true}); $('pop').close(); draw(); },
   word(b) { wd = {id: b.dataset.id, i: +b.dataset.i, from: b.closest('#pop') ? 'day' : 'book'}; drawWordForm(); },
+  sort(b) { db.sort = b.dataset.sort; save(); drawBook(); },
   addword() { wd = {from: 'day'}; drawWordForm(); },
   addknown() { wd = {from: 'known', added: []}; drawWordForm(); },
   mark(b) { b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'); $('m-err').textContent = ''; },
