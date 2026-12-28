@@ -297,7 +297,7 @@ const wordRow = (w, note = '') => `<button class="word" data-go="word" data-id="
 /* A day's words, from its Speech box. */
 function drawWords() {
   const list = dayWords(kd.date);
-  pop(`<h2>${TALK} Speech</h2><p>${dayTitle(kd.date)}</p><div class="wordlist">${list.map(w => wordRow(w)).join('')}</div><p class="tip">${list.length ? 'Tap a word to fix or delete it.' : 'No words yet for this day.'}</p><button class="main s" data-go="addword">+ Add Word</button><button class="bookbtn" data-go="book"><i aria-hidden="true">📚</i><span>View Full Word Book<small>${many(different(allWords()), 'word')} learned so far</small></span></button><button class="link" data-go="wordsback" style="width:100%;margin-top:8px">Close</button>`);
+  pop(`<h2>${TALK} Speech</h2><p>${dayTitle(kd.date)}</p><div class="wordlist">${list.map(w => wordRow(w)).join('')}</div><p class="tip">${list.length ? 'Tap a word to fix or delete it.' : 'No words yet for this day.'}</p><button class="main s" data-go="addword">+ Add a Word He Learned <u>${kd.date === today() ? 'Today' : 'That Day'}</u></button><button class="bookbtn" data-go="book"><i aria-hidden="true">📚</i><span>View/Edit All Words He’s Learned<small>${many(different(allWords()), 'word')} learned so far</small></span></button><button class="link" data-go="wordsback" style="width:100%;margin-top:8px">Close</button>`);
 }
 /* The Word Book: every word, newest day first and then the ones they already knew, or all together from A to Z. Her choice is remembered. */
 function drawBook() {
@@ -346,7 +346,8 @@ function saveWord() {
   const make = text => ({id: newId(), type: 'known', sign: sign ? text : '', spoken: spoken ? text : ''});
   if (wd.from === 'known') { fresh.forEach(t => put(make(t))); wd.added.push(...fresh); draw(); return drawWordForm(); }
   const before = allDone(kd.date);
-  fresh.forEach(t => put({...make(t), id: `${kidId(kd.date, 'word')}-${newId()}`, type: 'kid', date: kd.date, what: 'word', note: ''}));
+  const now = Date.now().toString(36);   // a day's words sort by id, so words typed together are numbered to stay in order
+  fresh.forEach((t, i) => put({...make(t), id: `${kidId(kd.date, 'word')}-${now}${String(i).padStart(2, '0')}${newId().slice(-6)}`, type: 'kid', date: kd.date, what: 'word', note: ''}));
   if (!party(before)) drawWords();
   draw(); st.fresh = '';
 }
