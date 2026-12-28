@@ -14,19 +14,22 @@ const MOVES = [   // id, name, picture, color. Keep an id once it's in use, beca
 const QUICK = [25, 50, 75, 100];      // miles she can tap instead of typing, in hundredths
 const PRIZE = '🏆💪';                 // on every day that reaches the goal, the same as good weeks in Budgeting
 const DAILY = [   // Kids: all of these are needed every day. id, name, picture, color, and the choices where any one is enough
+  ['faith', 'Faith', '🙏', '#dccbff', ['saint', 'scripture', 'teaching', 'faith-other']],
   ['word', 'New Word', '🤟', '#b8dcff'],
-  ['outside', 'Outside', '🌳', '#ffe08a'],
-  ['faith', 'Faith', '🙏', '#dccbff', ['saint', 'scripture', 'teaching', 'faith-other']]
+  ['writing', 'Writing', '✏️', '#ffc9dd'],
+  ['outside', 'Outside', '🌳', '#ffe08a']
 ];
+const WRITING_FROM = window.DEMO ? '' : '2026-12-28';   // Writing was added then, so earlier days don't ask for it
 const ASK = {   // Kids: the things she taps. Keep an id once it's in use, because saved days point to it.
-  word: {name: 'New Word', icon: '🤟'},
+  word: {name: 'New Word', icon: '🤟', hide: true},   // hide: what she typed shows only after a tap
+  writing: {name: 'Writing', icon: '✏️', simple: true},   // simple: a tap checks or unchecks it, with nothing to type
   outside: {name: 'Outside', icon: '🌳', ask: 'Where did you go?', hint: 'Like the zoo', quick: ['Backyard', 'Park']},
   saint: {name: 'Saint of the Day', icon: '😇', ask: 'Which saint?', hint: 'Like St. Francis'},
   scripture: {name: 'Scripture', icon: '📖', ask: 'Which passage?', hint: 'Like Psalm 23'},
   teaching: {name: 'Teaching', icon: '💬', ask: 'What was it about?', hint: 'Like forgiveness'},
   'faith-other': {name: 'Other', icon: '✨', ask: 'What was it?', hint: 'Like a family rosary', must: true}
 };
-const FALLING = {exercise: ['👟', '💪', '🏆', '💜', '⭐'], kids: ['🤟', '🌳', '🙏', '🧸', '⭐']};
+const FALLING = {exercise: ['👟', '💪', '🏆', '💜', '⭐'], kids: ['🤟', '🌳', '🙏', '✏️', '🧸', '⭐']};
 /* ------------------------------------------- */
 
 const HERE = new URL('.', document.currentScript.src).href;
@@ -44,8 +47,8 @@ const today = () => iso(new Date());
 const weekOf = s => plus(s, -toDate(s).getDay());
 const gap = (a, b) => Math.round((toDate(b) - toDate(a)) / 864e5);
 const say = (s, o) => toDate(s).toLocaleDateString('en-US', o);
-const dayTitle = s => ({0: 'Today: ', 1: 'Yesterday: '}[gap(s, today())] || '') + say(s, {weekday: 'long', month: 'long', day: 'numeric'});
-const weekName = w => { const n = gap(w, weekOf(today())) / 7; return n === 0 ? 'This Week' : n === 1 ? 'Last Week' : n + ' Weeks Ago'; };
+const dayTitle = s => ({'-1': 'Tomorrow: ', 0: 'Today: ', 1: 'Yesterday: '}[gap(s, today())] || '') + say(s, {weekday: 'long', month: 'long', day: 'numeric'});
+const weekName = w => { const n = gap(w, weekOf(today())) / 7; return n === 0 ? 'This Week' : n === 1 ? 'Last Week' : n === -1 ? 'Next Week' : n + ' Weeks Ago'; };
 
 /* ---------- Saved data: its own place on the phone, apart from the Budgeting items ----------
    items: {id, type: 'workout', date, move (an id from MOVES), name, mi (hundredths of a mile), mins (0 if not given), updated, deleted}
@@ -76,21 +79,24 @@ function put(x) {
 const budgetData = () => { try { return JSON.parse(localStorage.getItem(BUDGET) || '{}'); } catch (e) { return {}; } };
 
 /* ---------- Screens ---------- */
-const st = {tab: 'start', now: today(), fresh: ''};
+const st = {tab: 'start', weeks: false, now: today(), fresh: ''};   // weeks: looking at All Weeks in Exercise or Kids
 $('home').insertAdjacentHTML('beforebegin', '<main id="start" class="screen more" hidden></main><main id="exercise" class="screen more" hidden></main><main id="kids" class="screen more" hidden></main>');
 document.body.insertAdjacentHTML('beforeend', '<div id="fun" aria-hidden="true"></div><dialog id="pop" class="more pop"></dialog>');
-document.querySelector('#home h1').insertAdjacentHTML('beforeend', '<button id="to-start" data-go="start" aria-label="Back to the opening screen"><span><svg viewBox="0 0 24 24" fill="none" stroke="#1f6b3d" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"><path d="M3 11.5 12 4l9 7.5M6 10v10h12V10"/></svg></span></button>');
 const rain = tab => Array.from({length: 12}, (_, i) => {
   const t = 12 + (i * 5) % 9;
   return `<i style="--x:${(i * 37) % 92}%;--t:${t}s;--s:${(1.6 + (i % 5) * .35).toFixed(2)}s;animation-delay:-${(i * 7.3 % t).toFixed(1)}s"><span>${FALLING[tab][i % FALLING[tab].length]}</span></i>`;
 }).join('');
 
-function open(tab) { st.tab = tab; $('fun').innerHTML = FALLING[tab] ? rain(tab) : ''; draw(); scrollTo(0, 0); if (tab === 'start') sync(); }
+function open(tab, weeks = false) { st.tab = tab; st.weeks = weeks; $('fun').innerHTML = FALLING[tab] ? rain(tab) : ''; draw(); scrollTo(0, 0); if (tab === 'start') sync(); }
 function draw() {
   document.body.dataset.tab = st.tab;
   for (const t of ['start', 'exercise', 'kids']) $(t).hidden = st.tab !== t;
   ({start: drawStart, exercise: drawExercise, kids: drawKids})[st.tab]?.();
 }
+/* The same top as Budgeting, for a main screen and for its All Weeks. */
+const topBar = name => `<div class="bar"><div class="top">${st.weeks
+  ? `<button class="pill" data-go="${st.tab}">Back</button><h2>All Weeks</h2><span class="gap"></span>`
+  : `<button class="pill" data-go="start">Back</button><h2>${name}</h2><button class="pill" data-go="weeks">View All Weeks</button>`}</div></div>`;
 const warnings = () => (saveFailed ? '<p class="note warn">This phone can\'t save right now, so anything new may be lost.</p>' : '') +
   (db.oldScript ? '<p class="note warn">Everything is saved on this phone, but some of it is not backed up yet. The backup script in the Google Sheet needs its update.</p>' : '');
 
@@ -108,7 +114,7 @@ function drawStart() {
   $('start').innerHTML = `<h1><img src="${HERE}logo.svg" alt="Rachie's Goals"></h1><p class="hi">${hour < 4 || hour >= 17 ? 'Good evening' : hour < 12 ? 'Good morning' : 'Good afternoon'}, ${NAME}!</p>${warnings()}
     <button class="tab budget" data-go="budget">${BUDDY.budget}<span><b>Budgeting</b><small class="${left < 0 ? 'over' : ''}">${cash} ${left < 0 ? 'over' : 'left'} this week</small></span></button>
     <button class="tab exercise" data-go="exercise">${BUDDY.exercise}<span><b>Exercise</b><small>${todo > 0 ? mi(todo) + ' left today' : `Mile done! ${PRIZE}`}</small></span></button>
-    <button class="tab kids" data-go="kids">${BUDDY.kids}<span><b>Kids</b><small>${count(today()) < DAILY.length ? `${count(today())} of ${DAILY.length} done today` : `All done! ${PRIZE}`}</small></span></button>
+    <button class="tab kids" data-go="kids">${BUDDY.kids}<span><b>Kids</b><small>${allDone(today()) ? `All done! ${PRIZE}` : `${count(today())} of ${tasks(today()).length} done today`}</small></span></button>
     <div class="low">${window.DEMO ? '<p class="demo">Demo</p>' : ''}<button class="backup" data-act="tobackup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18 10.2 4 4 0 0 1 17.5 18M12 20v-8M9 14.5l3-3 3 3"/></svg>Backup Data</button></div>`;
 }
 
@@ -129,35 +135,44 @@ function goal() {
     : `<text x="100" y="84" class="big-e">${PRIZE}</text><text x="100" y="122" class="big-d">Mile done!</text><text x="100" y="146" class="big-w">${mi(done)}</text>`;
   return `<svg class="goal${left > 0 ? '' : ' done'}" viewBox="0 0 200 200" role="img" aria-label="${left > 0 ? `${mi(left)} left today` : `Mile done. ${mi(done)} today`}"><circle cx="100" cy="100" r="86" class="g-track"/><circle cx="100" cy="100" r="86" class="g-fill" transform="rotate(-90 100 100)" style="stroke-dasharray:${LEN};stroke-dashoffset:${at(done)};--from:${from};opacity:${done ? 1 : 0}"/>${words}</svg>`;
 }
-/* A week's bubble on a calendar, and the list of them from this week back to the first one used. */
+/* A week's bubble on a calendar, and All Weeks: next week, this week, then back to the first one used. */
 const daysOf = w => Array.from({length: 7}, (_, i) => plus(w, i));
 function weekFrame(w, days, below) {
   const short = {month: 'short', day: 'numeric'};
-  return `<section class="wkcard${w === weekOf(today()) ? ' now' : ''}"><header><b>${weekName(w)}</b>${say(w, short)} - ${say(plus(w, 6), short)}</header><div class="cal">${days}</div>${below}</section>`;
+  return `<section class="wkcard${w === weekOf(today()) ? ' now' : w > today() ? ' next' : ''}"><header><b>${weekName(w)}</b>${say(w, short)} - ${say(plus(w, 6), short)}</header><div class="cal">${days}</div>${below}</section>`;
 }
 function allWeeks(list, card) {
   const now = weekOf(today()), first = list.reduce((m, x) => x.date < m ? x.date : m, plus(now, -21));
   let weeks = '';
-  for (let w = now; w >= weekOf(first); w = plus(w, -7)) weeks += card(w);
-  return weeks;
+  for (let w = plus(now, 7); w >= weekOf(first); w = plus(w, -7)) weeks += card(w);
+  return weeks + '<button class="main jump" data-go="jump" hidden>Back to This Week</button>';
+}
+let seen = null;
+function watchWeek() {   // offers the way back once this week is scrolled out of sight
+  seen?.disconnect();
+  if (!st.weeks) return;
+  const box = $(st.tab), jump = box.querySelector('.jump');
+  seen = new IntersectionObserver(([e]) => { jump.hidden = e.isIntersecting; });
+  seen.observe(box.querySelector('.wkcard.now'));
 }
 function weekCard(w) {
   const list = live().filter(x => weekOf(x.date) === w), now = w === weekOf(today());
   const week = daysOf(w), good = week.filter(made).length;
   const days = week.map(d => {
     const sum = add(on(d), 'mi'), full = sum >= GOAL;
-    return `<button class="${full ? 'did' : sum ? 'some' : ''}${d === today() ? ' today' : ''}${d === st.fresh ? ' pop-in' : ''}" style="--p:${Math.min(100, sum / GOAL * 100)}%" data-go="day" data-day="${d}" aria-label="${say(d, {weekday: 'long', month: 'long', day: 'numeric'})}${sum ? ', ' + mi(sum) + (full ? ', goal reached' : '') : ''}"${d > today() ? ' disabled' : ''}><small>${say(d, {weekday: 'short'})}</small>${toDate(d).getDate()}${full ? `${TICK}<u>${PRIZE}</u>` : ''}${sum ? `<em>${miles(sum)}</em>` : ''}</button>`;
+    return `<button class="${full ? 'did' : sum ? 'some' : ''}${d === today() ? ' today' : ''}${d === st.fresh ? ' pop-in' : ''}" style="--p:${Math.min(100, sum / GOAL * 100)}%" data-go="day" data-day="${d}" aria-label="${say(d, {weekday: 'long', month: 'long', day: 'numeric'})}${sum ? ', ' + mi(sum) + (full ? ', goal reached' : '') : ''}"><small>${say(d, {weekday: 'short'})}</small>${toDate(d).getDate()}${full ? `${TICK}<u>${PRIZE}</u>` : ''}${sum ? `<em>${miles(sum)}</em>` : ''}</button>`;
   }).join('');
   /* One bubble for each kind of workout, with its miles for the week. */
   const kinds = new Map();
   for (const x of list) { const k = x.name.toLowerCase(), was = kinds.get(k) || {x, mi: 0}; kinds.set(k, {x, mi: was.mi + (x.mi || 0)}); }
   const each = [...kinds.values()].sort((a, b) => b.mi - a.mi).map(k => `<span style="--m:${moveOf(k.x)[3]}">${moveOf(k.x)[2]} ${esc(k.x.name)} ${miles(k.mi)} mi</span>`).join('');
   const mins = add(list, 'mins');
-  return weekFrame(w, days, `<p class="sum">${list.length ? `${mi(add(list, 'mi'))}${mins ? `, ${many(mins, 'minute')}` : ''}<small>${good ? `Goal reached on ${many(good, 'day')}` : ''}</small>` : now ? 'Nothing yet this week' : 'No workouts'}</p>${each ? `<div class="did-list">${each}</div>` : ''}`);
+  return weekFrame(w, days, `<p class="sum">${list.length ? `${mi(add(list, 'mi'))}${mins ? `, ${many(mins, 'minute')}` : ''}<small>${good ? `Goal reached on ${many(good, 'day')}` : ''}</small>` : now ? 'Nothing yet this week' : w > today() ? 'Nothing yet' : 'No workouts'}</p>${each ? `<div class="did-list">${each}</div>` : ''}`);
 }
 function drawExercise() {
-  $('exercise').innerHTML = `<div class="bar"><div class="top"><button class="pill" data-go="start">Back</button><h2>Exercise</h2><span class="gap"></span></div></div>${warnings()}
-    <section class="ask">${goal()}<h2>What did you do today?</h2>${moves(today())}${entries(today())}</section>${allWeeks(live(), weekCard)}`;
+  $('exercise').innerHTML = topBar('Exercise') + warnings() + (st.weeks ? allWeeks(live(), weekCard) : `
+    <section class="ask">${goal()}<h2>What did you do today?</h2>${moves(today())}${entries(today())}</section>${weekCard(weekOf(today()))}`);
+  watchWeek();
 }
 function yay(bits) {
   const box = document.createElement('div'); box.className = 'yay'; box.setAttribute('aria-hidden', 'true');
@@ -168,42 +183,59 @@ function yay(bits) {
   document.body.append(box); setTimeout(() => box.remove(), 1600);
 }
 
-/* ---------- Kids: New Word, Outside and Faith, every day ---------- */
+/* ---------- Kids: Faith, New Word, Writing and Outside, every day ---------- */
 const kidId = (day, what) => `kid-${day}-${what}`;
 const kid = (day, what) => { const x = db.items[kidId(day, what)]; return x && !x.deleted ? x : null; };
 const liveKids = () => Object.values(db.items).filter(x => x.type === 'kid' && !x.deleted);
 const done = (day, t) => (t[4] || [t[0]]).some(what => kid(day, what));
-const count = day => DAILY.filter(t => done(day, t)).length;
-const wrote = x => [x.sign && `Sign: ${x.sign}`, x.spoken && `Spoken: ${x.spoken}`, x.note].filter(Boolean).map(esc).join('<br>');
-/* The three things for a day, on the main screen and in any day's pop-up. Each turns green when it's done. */
-function checks(day) {
-  const button = (what, look) => {
-    const a = ASK[what], x = kid(day, what);
-    return `<button class="${look}${x ? ' ok' : ''}" data-go="kid" data-day="${day}" data-what="${what}" aria-label="${a.name}${x ? ', done' : ''}"><i aria-hidden="true">${a.icon}</i><span>${a.name}${x && wrote(x) ? `<small>${wrote(x)}</small>` : ''}</span>${x ? TICK : look === 'check' ? '<span class="tick empty"></span>' : ''}</button>`;
-  };
-  return `<div class="checks">${DAILY.map(t => t[4]
-    ? `<div class="group${done(day, t) ? ' ok' : ''}" style="--m:${t[3]}"><h3><i aria-hidden="true">${t[2]}</i><span>${t[1]}<small>${done(day, t) ? 'Done for the day!' : 'Pick any one'}</small></span>${done(day, t) ? TICK : '<span class="tick empty"></span>'}</h3><div>${t[4].map(what => button(what, 'choice')).join('')}</div></div>`
-    : `<div style="--m:${t[3]}">${button(t[0], 'check')}</div>`).join('')}</div>`;
+/* Days from before Writing was added only ask for the other three, so the ones she finished stay finished.
+   The day it reached this phone is kept: if that day was already finished, Writing starts the day after. */
+const REST = DAILY.filter(t => t[0] !== 'writing');
+if (!window.DEMO && !db.writingFrom) {
+  const start = !liveKids().length ? WRITING_FROM : REST.every(t => done(today(), t)) ? plus(today(), 1) : today();
+  db.writingFrom = start > WRITING_FROM ? start : WRITING_FROM; save();
 }
-const progress = day => { const n = count(day); return n === DAILY.length ? `All done! ${PRIZE}` : `${n} of ${DAILY.length} done`; };
+const tasks = day => day >= (db.writingFrom || WRITING_FROM) ? DAILY : REST;
+const count = day => tasks(day).filter(t => done(day, t)).length;
+const allDone = day => count(day) === tasks(day).length;
+const wrote = x => [x.sign && `Sign: ${x.sign}`, x.spoken && `Spoken: ${x.spoken}`, x.note].filter(Boolean).map(esc).join('<br>');
+/* The things for a day, on the main screen and in any day's pop-up. Each turns green when it's done. */
+function choice(day, what) {   // one of Faith's choices
+  const a = ASK[what], x = kid(day, what);
+  return `<button class="choice${x ? ' ok' : ''}" data-go="kid" data-day="${day}" data-what="${what}" aria-label="${a.name}${x ? ', done' : ''}"><i aria-hidden="true">${a.icon}</i><span>${a.name}${x && wrote(x) ? `<small>${wrote(x)}</small>` : ''}</span>${x ? TICK : ''}</button>`;
+}
+function checks(day) {
+  return `<div class="checks">${tasks(day).map(t => {
+    const ok = done(day, t), x = !t[4] && !ASK[t[0]].hide && kid(day, t[0]);
+    return `<button class="check${ok ? ' ok' : ''}" style="--m:${t[3]}" data-go="${t[4] ? 'faith' : 'kid'}" data-day="${day}" data-what="${t[0]}" aria-label="${t[1]}${ok ? ', done' : ''}"><i aria-hidden="true">${t[2]}</i><span>${t[1]}${x && wrote(x) ? `<small>${wrote(x)}</small>` : ''}</span>${ok ? TICK : '<span class="tick empty"></span>'}</button>`;
+  }).join('')}</div>`;
+}
+const progress = day => allDone(day) ? `All done! ${PRIZE}` : `${count(day)} of ${tasks(day).length} done`;
 function kidWeek(w) {
-  const week = daysOf(w), good = week.filter(d => count(d) === DAILY.length).length, now = w === weekOf(today());
+  const week = daysOf(w), good = week.filter(allDone).length, now = w === weekOf(today());
   const days = week.map(d => {
-    const n = count(d), full = n === DAILY.length, names = DAILY.filter(t => done(d, t));
-    return `<button class="${full ? 'did' : n ? 'some' : ''}${d === today() ? ' today' : ''}${d === st.fresh ? ' pop-in' : ''}" style="--p:${n / DAILY.length * 100}%" data-go="kidday" data-day="${d}" aria-label="${say(d, {weekday: 'long', month: 'long', day: 'numeric'})}${n ? `, ${full ? 'all done' : names.map(t => t[1]).join(' and ') + ' done'}` : ''}"${d > today() ? ' disabled' : ''}><small>${say(d, {weekday: 'short'})}</small>${toDate(d).getDate()}${full ? `${TICK}<u>${PRIZE}</u>` : names.map(t => `<s>${t[2]}</s>`).join('')}</button>`;
+    const n = count(d), full = allDone(d), names = tasks(d).filter(t => done(d, t));
+    return `<button class="${full ? 'did' : n ? 'some' : ''}${d === today() ? ' today' : ''}${d === st.fresh ? ' pop-in' : ''}" style="--p:${n / tasks(d).length * 100}%" data-go="kidday" data-day="${d}" aria-label="${say(d, {weekday: 'long', month: 'long', day: 'numeric'})}${n ? `, ${full ? 'all done' : names.map(t => t[1]).join(' and ') + ' done'}` : ''}"><small>${say(d, {weekday: 'short'})}</small>${toDate(d).getDate()}${full ? `${TICK}<u>${PRIZE}</u>` : names.map(t => `<s>${t[2]}</s>`).join('')}</button>`;
   }).join('');
   const each = DAILY.map(t => [t, week.filter(d => done(d, t)).length]).filter(x => x[1]).map(([t, n]) => `<span style="--m:${t[3]}">${t[2]} ${t[1]} ${many(n, 'day')}</span>`).join('');
-  /* The words from the week, so they're easy to go back over with the kids. */
-  const words = [...new Map(week.map(d => kid(d, 'word')).filter(Boolean).flatMap(x => [x.sign, x.spoken]).filter(Boolean).map(s => [s.toLowerCase(), s])).values()];
-  return weekFrame(w, days, `<p class="sum">${good ? `All done on ${many(good, 'day')}` : each ? 'No full days yet' : now ? 'Nothing yet this week' : 'Nothing this week'}</p>${each ? `<div class="did-list">${each}</div>` : ''}${words.length ? `<p class="words"><b>Words learned</b>${words.map(esc).join(', ')}</p>` : ''}`);
+  /* The words from the week, so they're easy to go back over with the kids. Only in All Weeks, to keep the main screen simple. */
+  const words = !st.weeks ? [] : [...new Map(week.map(d => kid(d, 'word')).filter(Boolean).flatMap(x => [x.sign, x.spoken]).filter(Boolean).map(s => [s.toLowerCase(), s])).values()];
+  return weekFrame(w, days, `<p class="sum">${good ? `All done on ${many(good, 'day')}` : each ? 'No full days yet' : now ? 'Nothing yet this week' : w > today() ? 'Nothing yet' : 'Nothing this week'}</p>${each ? `<div class="did-list">${each}</div>` : ''}${words.length ? `<p class="words"><b>Words learned</b>${words.map(esc).join(', ')}</p>` : ''}`);
 }
 function drawKids() {
-  $('kids').innerHTML = `<div class="bar"><div class="top"><button class="pill" data-go="start">Back</button><h2>Kids</h2><span class="gap"></span></div></div>${warnings()}
-    <section class="ask"><h2>What did you do today?</h2><p class="prog" role="status">${progress(today())}</p>${checks(today())}</section>${allWeeks(liveKids(), kidWeek)}`;
+  $('kids').innerHTML = topBar('Kids') + warnings() + (st.weeks ? allWeeks(liveKids(), kidWeek) : `
+    <section class="ask"><h2>What did you do today?</h2><p class="prog" role="status">${progress(today())}</p>${checks(today())}</section>${kidWeek(weekOf(today()))}`);
+  watchWeek();
 }
 function kidDay(day) {
   pop(`<h2>${dayTitle(day)}</h2><p class="prog">${progress(day)}</p>${checks(day)}<button class="link" data-go="close" style="width:100%;margin-top:8px">Close</button>`);
 }
+/* Faith's four choices. Any one is enough, and the ones she did have a check. */
+function faithList() {
+  const t = DAILY.find(t => t[4]);
+  pop(`<h2>${t[2]} ${t[1]}</h2><p>${dayTitle(kd.date)}</p><p class="prog">${done(kd.date, t) ? 'Done for the day!' : 'Pick any one'}</p><div class="choices">${t[4].map(what => choice(kd.date, what)).join('')}</div><button class="link" data-go="faithback" style="width:100%;margin-top:8px">Close</button>`);
+}
+const inFaith = what => DAILY.some(t => t[4]?.includes(what));
 let kd = null;   // the thing being checked off or changed, and if she came from a day's pop-up
 function drawKid() {
   const a = ASK[kd.what], was = kid(kd.date, kd.what), x = was || {};
@@ -222,10 +254,13 @@ function saveKid() {
   const oops = (words, id) => { $('m-err').textContent = words; $(id).focus(); };
   if (kd.what === 'word' && !sign && !spoken) return oops('Type a word to check this off.', 'k-sign');
   if (ASK[kd.what].must && !note) return oops('Type what it was to check this off.', 'k-note');
-  const before = count(kd.date);
-  put({id: kidId(kd.date, kd.what), type: 'kid', date: kd.date, what: kd.what, sign, spoken, note});
-  const won = before < DAILY.length && count(kd.date) === DAILY.length;
-  if (won) { st.fresh = kd.date; yay(['🏆', '💪', '🎉', '🧸', '⭐']); }
+  checkOff({sign, spoken, note});
+}
+function checkOff(words) {
+  const before = allDone(kd.date);
+  put({id: kidId(kd.date, kd.what), type: 'kid', date: kd.date, what: kd.what, sign: '', spoken: '', note: '', ...words});
+  const won = !before && allDone(kd.date);
+  if (won && kd.date <= today()) { st.fresh = kd.date; yay(['🏆', '💪', '🎉', '🧸', '⭐']); }
   if (kd.back && !won) kidDay(kd.date); else $('pop').close();
   draw(); st.fresh = '';
 }
@@ -249,20 +284,27 @@ function drawWorkout() {
 
 /* ---------- Taps and typing ---------- */
 const go = {
-  start() { open('start'); }, budget() { open('budget'); }, exercise() { open('exercise'); }, kids() { open('kids'); },
+  start() { open('start'); }, weeks() { open(st.tab, true); },
+  jump() { $(st.tab).querySelector('.wkcard.now').scrollIntoView({block: 'center', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth'}); },
+  budget() { open('budget'); }, exercise() { open('exercise'); }, kids() { open('kids'); },
   move(b) { ed = {type: 'workout', date: b.dataset.day, move: b.dataset.move, name: '', mi: 0, mins: 0}; drawWorkout(); },
   edit(b) { const x = db.items[b.dataset.id]; ed = {...x, move: moveOf(x)[0]}; drawWorkout(); },
   day(b) {
     const d = b.dataset.day, sum = add(on(d), 'mi');
-    pop(`<h2>${dayTitle(d)}</h2><p>${sum >= GOAL ? `${mi(sum)} ${PRIZE}` : sum ? `${mi(sum)} done, ${miles(GOAL - sum)} to go` : 'Nothing yet. What did you do?'}</p>${entries(d)}${moves(d)}<button class="link" data-go="close" style="width:100%;margin-top:8px">Close</button>`);
+    pop(`<h2>${dayTitle(d)}</h2><p>${sum >= GOAL ? `${mi(sum)} ${PRIZE}` : sum ? `${mi(sum)} done, ${miles(GOAL - sum)} to go` : d > today() ? 'Nothing yet.' : 'Nothing yet. What did you do?'}</p>${entries(d)}${moves(d)}<button class="link" data-go="close" style="width:100%;margin-top:8px">Close</button>`);
   },
   quick(b) { $('m-mi').value = b.dataset.n; },
   delete() { put({...ed, deleted: true}); $('pop').close(); draw(); },
   kidday(b) { kidDay(b.dataset.day); },
-  kid(b) { kd = {date: b.dataset.day, what: b.dataset.what, back: !!b.closest('#pop')}; drawKid(); },
+  kid(b) { kd = {date: b.dataset.day, what: b.dataset.what, back: b.closest('.choices') ? kd.back : !!b.closest('#pop')};
+    if (!ASK[kd.what].simple) return drawKid();
+    if (kid(kd.date, kd.what)) go.kidundo(); else checkOff({});
+  },
+  faith(b) { kd = {date: b.dataset.day, back: !!b.closest('#pop')}; faithList(); },
+  faithback() { if (kd.back) kidDay(kd.date); else $('pop').close(); },
   kidquick(b) { $('k-note').value = b.dataset.n; },
   kidundo() { put({...kid(kd.date, kd.what), deleted: true}); go.kidback(); draw(); },
-  kidback() { if (kd.back) kidDay(kd.date); else $('pop').close(); },
+  kidback() { if (inFaith(kd.what)) faithList(); else if (kd.back) kidDay(kd.date); else $('pop').close(); },
   close() { $('pop').close(); }
 };
 document.addEventListener('click', e => {
@@ -284,7 +326,7 @@ document.addEventListener('submit', e => {
   const before = made(ed.date), name = ed.move === 'other' && tidy($('m-name').value) || MOVES.find(m => m[0] === ed.move)[1];
   put({...ed, id: ed.id || newId(), name, mi: dist, mins: +time});
   $('pop').close();
-  if (!before && made(ed.date)) { st.fresh = ed.date; yay(['🏆', '💪', '🎉', '💜', '⭐']); }   // the party is for reaching the mile
+  if (!before && made(ed.date) && ed.date <= today()) { st.fresh = ed.date; yay(['🏆', '💪', '🎉', '💜', '⭐']); }   // the party is for reaching the mile
   draw(); st.fresh = '';
 });
 
@@ -293,7 +335,7 @@ document.addEventListener('submit', e => {
    or column only needs adding here and the script never needs replacing. */
 const SHEETS = {
   workout: {tab: 'Exercise', row: x => ({Date: x.date, Workout: x.name, Miles: (x.mi || 0) / 100, Minutes: x.mins || ''})},
-  kid: {tab: 'Kids', row: x => ({Date: x.date, Item: (x.what in ASK && DAILY.find(t => t[4]?.includes(x.what)) ? 'Faith: ' : '') + (ASK[x.what]?.name || x.what), 'Sign Language': x.sign || '', 'Spoken Words': x.spoken || '', Notes: x.note || ''})}
+  kid: {tab: 'Kids', row: x => ({Date: x.date, Item: (inFaith(x.what) ? 'Faith: ' : '') + (ASK[x.what]?.name || x.what), 'Sign Language': x.sign || '', 'Spoken Words': x.spoken || '', Notes: x.note || ''})}
 };
 const backupLink = () => window.DEMO ? '' : budgetData().backup || '';
 let timer = 0, running = null;
@@ -330,7 +372,7 @@ async function doSync() {   // 'ok', 'failed', or 'old' when the script in the s
 
 /* For Backup Data in app.js: how many things in each part are still waiting to be backed up. */
 const waiting = type => Object.keys(db.dirty).filter(id => db.items[id]?.type === type).length;
-window.Extra = {sync, draw, waiting: () => [['Exercise', waiting('workout')], ['Kids', waiting('kid')]]};
+window.Extra = {sync, draw, start: () => open('start'), waiting: () => [['Exercise', waiting('workout')], ['Kids', waiting('kid')]]};
 
 /* ---------- Start ---------- */
 function wake() {

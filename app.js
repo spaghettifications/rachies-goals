@@ -1,9 +1,10 @@
 'use strict';
 {
 /* ---------- Easy things to change ---------- */
+const TROPHY = '<i class="trophy"></i>';   // turns and shines; the pictures are trophy-gold.webp and trophy-silver.webp
 const PRIZES = {                    // on every finished week: picture, and what a screen reader says
-  gold: ['🥇💪', 'Gold medal: everything within the goal'],      // Groceries and Other together at or under the goal
-  silver: ['🥈💪', 'Silver medal: groceries within the goal'],   // only Groceries at or under the goal
+  gold: [TROPHY + '💪', 'Gold trophy: everything within the goal'],      // Groceries and Other together at or under the goal
+  silver: [TROPHY + '💪', 'Silver trophy: groceries within the goal'],   // only Groceries at or under the goal
   over: ['😅', 'Groceries went over the goal']
 };
 const GOAL = 10000;                 // weekly grocery goal, in cents
@@ -234,17 +235,18 @@ function drawAdd() {
 
 let seen = null;
 function drawWeeks() {
-  const now = weekOf(today()), last = plus(now, 7 * 52);
+  /* Newest first, starting with next week. Anything saved further ahead stays saved and shows up when its week gets close. */
+  const now = weekOf(today());
   let html = '';
-  for (let w = FIRST_WEEK; w <= last; w = plus(w, 7)) {
+  for (let w = plus(now, 7); w >= FIRST_WEEK; w = plus(w, -7)) {
     const s = weekSums(w), prize = w < now && s.n > 0 ? (s.t <= GOAL ? 'gold' : s.g <= GOAL ? 'silver' : 'over') : '';
     const long = [s.g, s.o, s.t].some(c => c >= 100000) ? ' long' : '';
     html += `<button class="week${w === now ? ' now' : w > now ? ' next' : ''}${prize ? ' ' + prize : ''}" data-act="week" data-week="${w}">
-      ${w <= now ? `<div class="tags"><em class="${w < now ? 'ago' : ''}">${weekName(w)}</em>${prize ? `<span class="prize" role="img" aria-label="${PRIZES[prize][1]}">${PRIZES[prize][0]}</span>` : ''}</div>` : ''}
+      <div class="tags"><em class="${w < now ? 'ago' : ''}">${weekName(w)}</em>${prize ? `<span class="prize" role="img" aria-label="${PRIZES[prize][1]}">${PRIZES[prize][0]}</span>` : ''}</div>
       <div class="mo">${weekDates(w)}</div>
       <div class="nums${long}"><div><b><i style="background:${colour(s.g)}">${money(s.g)}</i></b><span>Groceries</span></div><div><b>${money(s.o)}</b><span>Other</span></div><div><b>${money(s.t)}</b><span>Total</span></div></div></button>`;
   }
-  $('weeks').innerHTML = `<div class="bar"><div class="top"><button class="pill" data-act="home">Back</button></div></div>${html}<button class="main" id="jump" data-act="jump" hidden>Back to This Week</button>`;
+  $('weeks').innerHTML = `<div class="bar"><div class="top"><button class="pill" data-act="thisweek">Back</button><h2>All Weeks</h2><span class="gap"></span></div></div>${html}<button class="main jump" id="jump" data-act="jump" hidden>Back to This Week</button>`;
   const here = $('weeks').querySelector('.now');
   seen?.disconnect();
   seen = new IntersectionObserver(([e]) => { if ($('jump')) $('jump').hidden = e.isIntersecting || st.view !== 'weeks'; });
@@ -285,7 +287,8 @@ function chooseStore(name) {
   save(); const keep = st.daysOpen; blank(); st.daysOpen = keep; st.store = name; draw(); $('amount')?.focus();
 }
 const acts = {
-  weeks() { st.view = 'weeks'; draw(); document.querySelector(`[data-week="${st.week}"]`)?.scrollIntoView({block: 'center'}); },
+  back() { isNow() ? window.Extra.start() : acts.weeks(); },   // from this week to the opening screen, from any other week to the list
+  weeks() { st.view = 'weeks'; draw(); scrollTo(0, 0); if (!isNow()) document.querySelector(`[data-week="${st.week}"]`)?.scrollIntoView({block: 'center'}); },
   home() { blank(); go('home'); },
   jump() { document.querySelector('.week.now').scrollIntoView({block: 'center', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth'}); },
   thisweek() { st.week = weekOf(today()); go('home'); },
