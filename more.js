@@ -2,6 +2,7 @@
 /* The opening screen, Exercise and Kids. Budgeting is app.js, which knows nothing about this file.
    Buttons here use data-go, because app.js answers every data-act. Backup Data is app.js's, so its button uses data-act. */
 {
+const TALK = '<svg class="ico" aria-hidden="true" viewBox="0 0 100 100"><g fill="none" stroke="#111" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"><path fill="#fff" d="M52 96 51 88C38 91 28 88 28 80 28 77 31 76 31 74L42 70 29 66C27 64 28 62 28 60 20 60 18 54 22 51 25 48 26 45 25 41 24 22 40 11 60 11 82 11 96 25 96 44 96 60 88 69 77 76L78 96Z"/><path d="M29 27C38 34 50 33 57 29 58 37 60 42 65 47M60 11C58 6 62 2 67 4M60 11C56 9 52 6 53 3M66 55C65 46 78 44 79 54 80 61 74 67 69 63M18 65 8 60M17 73H4M18 81 8 86"/></g><circle cx="38" cy="48" r="4.2" fill="#111"/><ellipse cx="49" cy="61" rx="6" ry="4" fill="#ff9dbb"/></svg>';   // a toddler talking, for New Word
 /* ---------- Easy things to change ---------- */
 const NAME = 'Rachie';
 const GOAL = 100;                     // miles a day, in hundredths of a mile
@@ -15,13 +16,13 @@ const QUICK = [25, 50, 75, 100];      // miles she can tap instead of typing, in
 const PRIZE = '🏆💪';                 // on every day that reaches the goal, the same as good weeks in Budgeting
 const DAILY = [   // Kids: all of these are needed every day. id, name, picture, color, and the choices where any one is enough
   ['faith', 'Faith', '🙏', '#dccbff', ['saint', 'scripture', 'teaching', 'faith-other']],
-  ['word', 'New Word', '🤟', '#b8dcff'],
+  ['word', 'New Word', TALK, '#b8dcff'],
   ['writing', 'Writing', '✏️', '#ffc9dd'],
   ['outside', 'Outside', '🌳', '#ffe08a']
 ];
 const WRITING_FROM = window.DEMO ? '' : '2026-12-28';   // Writing was added then, so earlier days don't ask for it
 const ASK = {   // Kids: the things she taps. Keep an id once it's in use, because saved days point to it.
-  word: {name: 'New Word', icon: '🤟', hide: true},   // hide: what she typed shows only after a tap
+  word: {name: 'New Word', icon: TALK, hide: true},   // hide: what she typed shows only after a tap
   writing: {name: 'Writing', icon: '✏️', simple: true},   // simple: a tap checks or unchecks it, with nothing to type
   outside: {name: 'Outside', icon: '🌳', ask: 'Where did you go?', hint: 'Like the zoo', quick: ['Backyard', 'Park']},
   saint: {name: 'Saint of the Day', icon: '😇', ask: 'Which saint?', hint: 'Like St. Francis'},
@@ -29,7 +30,7 @@ const ASK = {   // Kids: the things she taps. Keep an id once it's in use, becau
   teaching: {name: 'Teaching', icon: '💬', ask: 'What was it about?', hint: 'Like forgiveness'},
   'faith-other': {name: 'Other', icon: '✨', ask: 'What was it?', hint: 'Like a family rosary', must: true}
 };
-const FALLING = {exercise: ['👟', '💪', '🏆', '💜', '⭐'], kids: ['🤟', '🌳', '🙏', '✏️', '🧸', '⭐']};
+const FALLING = {exercise: ['👟', '💪', '🏆', '💜', '⭐'], kids: [TALK, '🌳', '🙏', '✏️', '🧸', '⭐']};
 /* ------------------------------------------- */
 
 const HERE = new URL('.', document.currentScript.src).href;

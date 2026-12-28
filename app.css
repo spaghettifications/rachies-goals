@@ -89,7 +89,8 @@ dialog h2{font-size:22px}
 .del{background:#fde4e7;color:#a81226;border-radius:18px;font-weight:800;min-height:54px}
 .week{display:block;width:100%;background:var(--card);border:3px solid var(--line);border-radius:26px;padding:10px 11px 14px;margin-bottom:12px;position:relative;text-align:center}
 .week.now{border-color:var(--deep)}
-/* Next week is all gray, here and in more.css. */
+/* Next week is all gray and its words are dimmed, here and in more.css. It still opens with a tap. */
+.week.next>*{opacity:.5}
 .week.next{filter:grayscale(1);background:#e2e2e2;border-color:#a9a9a9}
 .week.next i{background:#666!important}
 .next .tags em{background:#666;color:#fff}
@@ -183,6 +184,7 @@ input{scroll-margin:200px 0 90px}
 .tags em{font-style:normal;font-weight:800;font-size:15px;background:var(--deep);color:#fff;border-radius:99px;padding:3px 12px}.tags .ago{background:var(--mint);color:var(--ink)}
 .prize{display:flex;align-items:center;gap:6px;font-size:32px;line-height:1.1}
 /* 48 pictures of a real 3D trophy making half a turn, side by side. Both halves look the same, so it loops as a full turn. */
+.sad{width:64px;height:64px;margin:-6px 0 0;background:url(week-over.webp) center/contain no-repeat}
 .trophy{--pic:url(trophy-gold.webp);position:relative;width:46px;height:50.6px;margin:-4px 0;background:var(--pic) 0 0/4800% 100%;animation:turn 3s steps(48) infinite}
 .silver .trophy{--glow:#7fa9d6;--pic:url(trophy-silver.webp)}
 .trophy::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,#fff0 44%,#ffffffd9 50%,#fff0 56%) 130% 0/300% 100% no-repeat;-webkit-mask:var(--pic) 0 0/4800% 100%;mask:var(--pic) 0 0/4800% 100%;animation:turnmask 3s steps(48) infinite,glint 3s ease-in-out infinite}

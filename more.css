@@ -50,7 +50,9 @@ body:is([data-tab=exercise],[data-tab=kids]) #bills{display:none}
 select{font:inherit;font-size:19px;font-weight:600;width:100%;height:52px;margin-top:4px;padding:0 40px 0 14px;color:var(--ink);border:2px solid var(--line);border-radius:16px;-webkit-appearance:none;appearance:none;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231f6b3d' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 9l7 7 7-7'/%3E%3C/svg%3E") right 14px center/18px no-repeat}
 select:focus-visible{outline:3px solid var(--deep);outline-offset:2px}
 .wkcard{background:var(--card);border:3px solid var(--line);border-radius:26px;padding:10px 8px 12px;margin-top:14px}
-/* Next week is all gray, the same as in Budgeting. */
+/* Next week is all gray and dimmed, the same as in Budgeting. */
+.wkcard.next>*{opacity:.5}
+.ico{width:1.2em;height:1.2em;vertical-align:-.25em}
 .wkcard.next{filter:grayscale(1);background:#e2e2e2;border-color:#a9a9a9}
 .wkcard{scroll-margin:120px 0 90px}
 .wkcard.now{border-color:var(--edge)}
