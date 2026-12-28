@@ -3,9 +3,9 @@
 /* ---------- Easy things to change ---------- */
 const TROPHY = '<i class="trophy"></i>';   // turns and shines; the pictures are trophy-gold.webp and trophy-silver.webp
 const PRIZES = {                    // on every finished week: picture, and what a screen reader says
-  gold: [TROPHY + '💪', 'Gold trophy: everything within the goal'],      // Groceries and Other together at or under the goal
-  silver: [TROPHY + '💪', 'Silver trophy: groceries within the goal'],   // only Groceries at or under the goal
-  over: ['😅', 'Groceries went over the goal']
+  gold: [TROPHY, 'Gold trophy: everything within the goal'],      // Groceries and Other together at or under the goal
+  silver: [TROPHY, 'Silver trophy: groceries within the goal'],   // only Groceries at or under the goal
+  over: ['<i class="sad"></i>', 'Groceries went over the goal']
 };
 const GOAL = 10000;                 // weekly grocery goal, in cents
 const STORES = ['Amazon', 'Costco', "Ridley's", 'Target', 'Walmart', 'WinCo'];   // always offered; stores she types are added to these
