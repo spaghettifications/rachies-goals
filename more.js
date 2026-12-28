@@ -22,7 +22,7 @@ const DAILY = [   // Kids: all of these are needed every day. id, name, picture,
 ];
 const WRITING_FROM = window.DEMO ? '' : '2026-12-28';   // Writing was added then, so earlier days don't ask for it
 const ASK = {   // Kids: the things she taps. Keep an id once it's in use, because saved days point to it.
-  word: {name: 'New Word', icon: TALK, hide: true},   // hide: what she typed shows only after a tap
+  word: {name: 'New Word', icon: TALK},   // has a list of its own, see Words
   writing: {name: 'Writing', icon: '✏️', simple: true},   // simple: a tap checks or unchecks it, with nothing to type
   outside: {name: 'Outside', icon: '🌳', ask: 'Where did you go?', hint: 'Like the zoo', quick: ['Backyard', 'Park']},
   saint: {name: 'Saint of the Day', icon: '😇', ask: 'Which saint?', hint: 'Like St. Francis'},
@@ -54,7 +54,8 @@ const weekName = w => { const n = gap(w, weekOf(today())) / 7; return n === 0 ? 
 
 /* ---------- Saved data: its own place on the phone, apart from the Budgeting items ----------
    items: {id, type: 'workout', date, move (an id from MOVES), name, mi (hundredths of a mile), mins (0 if not given), updated, deleted}
-   and {id, type: 'kid', date, what (an id from ASK), sign, spoken, note, updated, deleted}, one for each thing on each day */
+   and {id, type: 'kid', date, what (an id from ASK), sign, spoken, note, updated, deleted}, one for each thing on each day and one for each word,
+   and {id, type: 'known', sign, spoken, updated, deleted} for a word they knew before the app */
 const KEY = window.DEMO ? 'rachies-goals-exercise-demo' : 'rachies-goals-exercise-v1';
 const BUDGET = window.DEMO ? 'rachies-goals-demo' : 'rachies-goals-v1';
 let db = {items: {}, dirty: {}, link: '', synced: 0, oldScript: false};
@@ -81,7 +82,7 @@ function put(x) {
 const budgetData = () => { try { return JSON.parse(localStorage.getItem(BUDGET) || '{}'); } catch (e) { return {}; } };
 
 /* ---------- Screens ---------- */
-const st = {tab: 'start', weeks: false, now: today(), fresh: ''};   // weeks: looking at All Weeks in Exercise or Kids
+const st = {tab: 'start', weeks: false, book: false, find: '', now: today(), fresh: ''};   // weeks: looking at All Weeks in Exercise or Kids. book: in the Word Book, with find typed in its search
 $('home').insertAdjacentHTML('beforebegin', '<main id="start" class="screen more" hidden></main><main id="exercise" class="screen more" hidden></main><main id="kids" class="screen more" hidden></main>');
 document.body.insertAdjacentHTML('beforeend', '<div id="fun" aria-hidden="true"></div><dialog id="pop" class="more pop"></dialog>');
 const rain = tab => Array.from({length: 12}, (_, i) => {
@@ -89,15 +90,15 @@ const rain = tab => Array.from({length: 12}, (_, i) => {
   return `<i style="--x:${(i * 37) % 92}%;--t:${t}s;--s:${(1.6 + (i % 5) * .35).toFixed(2)}s;animation-delay:-${(i * 7.3 % t).toFixed(1)}s"><span>${FALLING[tab][i % FALLING[tab].length]}</span></i>`;
 }).join('');
 
-function open(tab, weeks = false) { st.tab = tab; st.weeks = weeks; $('fun').innerHTML = FALLING[tab] ? rain(tab) : ''; draw(); scrollTo(0, 0); if (tab === 'start') sync(); }
+function open(tab, weeks = false, book = false) { st.tab = tab; st.weeks = weeks; st.book = book; st.find = ''; if (tab === 'kids') $('kids').innerHTML = ''; $('fun').innerHTML = FALLING[tab] ? rain(tab) : ''; draw(); scrollTo(0, 0); if (tab === 'start') sync(); }
 function draw() {
   document.body.dataset.tab = st.tab;
   for (const t of ['start', 'exercise', 'kids']) $(t).hidden = st.tab !== t;
   ({start: drawStart, exercise: drawExercise, kids: drawKids})[st.tab]?.();
 }
 /* The same top as Budgeting, for a main screen and for its All Weeks. */
-const topBar = name => `<div class="bar"><div class="top">${st.weeks
-  ? `<button class="pill" data-go="${st.tab}">Back</button><h2>All Weeks</h2><span class="gap"></span>`
+const topBar = name => `<div class="bar"><div class="top">${st.weeks || st.book
+  ? `<button class="pill" data-go="${st.tab}">Back</button><h2>${st.book ? 'Word Book' : 'All Weeks'}</h2><span class="gap"></span>`
   : `<button class="pill" data-go="start">Back</button><h2>${name}</h2><button class="pill" data-go="weeks">View All Weeks</button>`}</div></div>`;
 const warnings = () => (saveFailed ? '<p class="note warn">This phone can\'t save right now, so anything new may be lost.</p>' : '') +
   (db.oldScript ? '<p class="note warn">Everything is saved on this phone, but some of it is not backed up yet. The backup script in the Google Sheet needs its update.</p>' : '');
@@ -196,7 +197,8 @@ function yay(bits) {
 
 /* ---------- Kids: Faith, New Word, Writing and Outside, every day ---------- */
 const kidId = (day, what) => `kid-${day}-${what}`;
-const kid = (day, what) => { const x = db.items[kidId(day, what)]; return x && !x.deleted ? x : null; };
+const wordItems = day => liveKids().filter(x => x.what === 'word' && x.date === day).sort((a, b) => a.id.localeCompare(b.id));
+const kid = (day, what) => { if (what === 'word') return wordItems(day)[0] || null; const x = db.items[kidId(day, what)]; return x && !x.deleted ? x : null; };
 const liveKids = () => Object.values(db.items).filter(x => x.type === 'kid' && !x.deleted);
 const done = (day, t) => (t[4] || [t[0]]).some(what => kid(day, what));
 /* Days from before Writing was added only ask for the other three, so the ones she finished stay finished.
@@ -209,7 +211,7 @@ if (!window.DEMO && !db.writingFrom) {
 const tasks = day => day >= (db.writingFrom || WRITING_FROM) ? DAILY : REST;
 const count = day => tasks(day).filter(t => done(day, t)).length;
 const allDone = day => count(day) === tasks(day).length;
-const wrote = x => [x.sign && `Sign: ${x.sign}`, x.spoken && `Spoken: ${x.spoken}`, x.note].filter(Boolean).map(esc).join('<br>');
+const wrote = x => esc(x.note);
 /* The things for a day, on the main screen and in any day's pop-up. Each turns green when it's done. */
 function choice(day, what) {   // one of Faith's choices
   const a = ASK[what], x = kid(day, what);
@@ -217,8 +219,8 @@ function choice(day, what) {   // one of Faith's choices
 }
 function checks(day) {
   return `<div class="checks">${tasks(day).map(t => {
-    const ok = done(day, t), x = !t[4] && !ASK[t[0]].hide && kid(day, t[0]);
-    return `<button class="check${ok ? ' ok' : ''}" style="--m:${t[3]}" data-go="${t[4] ? 'faith' : 'kid'}" data-day="${day}" data-what="${t[0]}" aria-label="${t[1]}${ok ? ', done' : ''}"><i aria-hidden="true">${t[2]}</i><span>${t[1]}${x && wrote(x) ? `<small>${wrote(x)}</small>` : ''}</span>${ok ? TICK : '<span class="tick empty"></span>'}</button>`;
+    const ok = done(day, t), x = !t[4] && kid(day, t[0]), said = x && (t[0] === 'word' ? many(dayWords(day).length, 'word') + (day === today() ? ' today' : '') : wrote(x));
+    return `<button class="check${ok ? ' ok' : ''}" style="--m:${t[3]}" data-go="${t[4] ? 'faith' : 'kid'}" data-day="${day}" data-what="${t[0]}" aria-label="${t[1]}${ok ? ', done' : ''}"><i aria-hidden="true">${t[2]}</i><span>${t[1]}${said ? `<small>${said}</small>` : ''}</span>${ok ? TICK : '<span class="tick empty"></span>'}</button>`;
   }).join('')}</div>`;
 }
 const progress = day => allDone(day) ? `All done! ${PRIZE}` : `${count(day)} of ${tasks(day).length} done`;
@@ -231,12 +233,13 @@ function kidWeek(w) {
   }).join('');
   const each = DAILY.map(t => [t, work.filter(d => done(d, t)).length]).filter(x => x[1]).map(([t, n]) => `<span style="--m:${t[3]}">${t[2]} ${t[1]} ${many(n, 'day')}</span>`).join('');
   /* The words from the week, so they're easy to go back over with the kids. Only in All Weeks, to keep the main screen simple. */
-  const words = !st.weeks ? [] : [...new Map(week.map(d => kid(d, 'word')).filter(Boolean).flatMap(x => [x.sign, x.spoken]).filter(Boolean).map(s => [s.toLowerCase(), s])).values()];
+  const words = !st.weeks ? [] : [...new Map(week.flatMap(dayWords).map(w => [low(w.text), w.text])).values()];
   return weekFrame(w, days, `<p class="sum">${good ? `All done on ${many(good, 'day')}` : each ? 'No full days yet' : now ? 'Nothing yet this week' : w > today() ? 'Nothing yet' : 'Nothing this week'}</p>${each ? `<div class="did-list">${each}</div>` : ''}${words.length ? `<p class="words"><b>Words learned</b>${words.map(esc).join(', ')}</p>` : ''}`);
 }
 function drawKids() {
+  if (st.book) return drawBook();
   $('kids').innerHTML = topBar('Kids') + warnings() + (st.weeks ? allWeeks(liveKids(), kidWeek) : `
-    <section class="ask">${isBreak(today()) ? breakTop + '<h2>Did something anyway?</h2>' : `<h2>What did you do today?</h2><p class="prog" role="status">${progress(today())}</p>`}${checks(today())}</section>${kidWeek(weekOf(today()))}`);
+    <section class="ask">${isBreak(today()) ? breakTop + '<h2>Did something anyway?</h2>' : `<h2>What did you do today?</h2><p class="prog" role="status">${progress(today())}</p>`}${checks(today())}<button class="bookbtn" data-go="book"><i aria-hidden="true">📚</i><span>Word Book<small>${many(different(allWords()), 'word')} learned so far</small></span></button></section>${kidWeek(weekOf(today()))}`);
   watchWeek();
 }
 function kidDay(day) {
@@ -250,32 +253,99 @@ function faithList() {
 const inFaith = what => DAILY.some(t => t[4]?.includes(what));
 let kd = null;   // the thing being checked off or changed, and if she came from a day's pop-up
 function drawKid() {
-  const a = ASK[kd.what], was = kid(kd.date, kd.what), x = was || {};
-  const box = (id, label, hint, value) => `<label for="${id}">${label}<input id="${id}" autocomplete="off" autocapitalize="words" maxlength="120" placeholder="${hint}" value="${esc(value)}"></label>`;
-  const how = kd.what === 'word'
-    ? `<p>Type the sign, the spoken words, or both.</p>${box('k-sign', 'Sign language word', 'Like Thank you', x.sign)}${box('k-spoken', 'Spoken words', 'Like apple, river', x.spoken)}`
-    : `${box('k-note', a.must ? `${a.ask} <em>*</em>` : `${a.ask} <i>(optional)</i>`, a.hint, x.note)}${a.quick ? `<div class="quick two">${a.quick.map(n => `<button type="button" data-go="kidquick" data-n="${n}">${n}</button>`).join('')}</div>` : ''}`;
-  pop(`<h2>${a.icon} ${a.name}</h2><p>${dayTitle(kd.date)}</p><form data-more="kid">${how}
+  const a = ASK[kd.what], was = kid(kd.date, kd.what);
+  pop(`<h2>${a.icon} ${a.name}</h2><p>${dayTitle(kd.date)}</p><form data-more="kid"><label for="k-note">${a.ask} ${a.must ? '<em>*</em>' : '<i>(optional)</i>'}<input id="k-note" autocomplete="off" autocapitalize="words" maxlength="120" placeholder="${a.hint}" value="${esc(was?.note)}"></label>${a.quick ? `<div class="quick two">${a.quick.map(n => `<button type="button" data-go="kidquick" data-n="${n}">${n}</button>`).join('')}</div>` : ''}
     <p class="err" id="m-err" role="alert"></p>
     <div class="two">${was ? '<button type="button" class="del" data-go="kidundo">Uncheck</button>' : '<button type="button" class="pill" data-go="kidback">Cancel</button>'}<button class="main s">Done</button></div>${was ? '<button type="button" class="link" data-go="kidback">Cancel</button>' : ''}</form>`);
-  if (kd.what === 'word' || a.must) $(kd.what === 'word' ? 'k-sign' : 'k-note').focus();
+  if (a.must) $('k-note').focus();
   else document.activeElement?.blur();   // the note is optional, so the keyboard stays out of the way
 }
 function saveKid() {
-  const text = id => $(id) ? tidy($(id).value, 120) : '', sign = text('k-sign'), spoken = text('k-spoken'), note = text('k-note');
-  const oops = (words, id) => { $('m-err').textContent = words; $(id).focus(); };
-  if (kd.what === 'word' && !sign && !spoken) return oops('Type a word to check this off.', 'k-sign');
-  if (ASK[kd.what].must && !note) return oops('Type what it was to check this off.', 'k-note');
-  checkOff({sign, spoken, note});
+  const note = tidy($('k-note').value, 120);
+  if (ASK[kd.what].must && !note) { $('m-err').textContent = 'Type what it was to check this off.'; $('k-note').focus(); return; }
+  checkOff({note});
 }
 function checkOff(words) {
   const before = allDone(kd.date);
   put({id: kidId(kd.date, kd.what), type: 'kid', date: kd.date, what: kd.what, sign: '', spoken: '', note: '', ...words});
-  const won = !before && allDone(kd.date);
-  if (won && !isBreak(kd.date) && kd.date <= today()) { st.fresh = kd.date; yay(['🏆', '💪', '🎉', '🧸', '⭐']); }
-  if (kd.back && !won) kidDay(kd.date); else $('pop').close();
+  if (!party(before)) kd.back ? kidDay(kd.date) : $('pop').close();
   draw(); st.fresh = '';
 }
+/* Celebrates when the last thing for a day gets done. The draw() after it shows the day popping in. */
+function party(before) {
+  if (before || !allDone(kd.date) || isBreak(kd.date) || kd.date > today()) return false;
+  st.fresh = kd.date; $('pop').close(); yay(['🏆', '💪', '🎉', '🧸', '⭐']);
+  return true;
+}
+
+/* ---------- Words ----------
+   A day's words are items of type 'kid' with what 'word', as many as she likes. Words they knew before the app are type 'known', with no date.
+   An item holds its words in sign, spoken or both. Older ones can hold several, with commas between them, so each word is read out on its own. */
+const cut = s => (s || '').split(',').map(w => tidy(w, 120)).filter(Boolean);
+const low = s => s.toLowerCase();
+function wordsOf(x) {
+  const all = new Map();
+  for (const how of ['sign', 'spoken']) for (const text of cut(x[how])) all.set(low(text), {text, ...all.get(low(text)), [how]: true});
+  return [...all.values()].map((w, i) => ({...w, id: x.id, i, date: x.date || ''}));
+}
+const allWords = () => Object.values(db.items).filter(x => !x.deleted && (x.type === 'known' || x.type === 'kid' && x.what === 'word' && x.date <= today()))
+  .sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.updated - a.updated).flatMap(wordsOf);
+const dayWords = day => wordItems(day).flatMap(wordsOf);
+const different = list => new Set(list.map(w => low(w.text))).size;   // a word learned both ways, or twice, is one word
+const wordRow = w => `<button class="word" data-go="word" data-id="${esc(w.id)}" data-i="${w.i}"><b>${esc(w.text)}</b>${w.sign ? '<span class="signed">Signed</span>' : ''}${w.spoken ? '<span>Spoken</span>' : ''}</button>`;
+/* A day's words, from its New Word box. */
+function drawWords() {
+  const list = dayWords(kd.date);
+  if (!list.length) return go.addword();
+  pop(`<h2>${TALK} New Words</h2><p>${dayTitle(kd.date)}</p><div class="wordlist">${list.map(wordRow).join('')}</div><p class="tip">Tap a word to fix or delete it.</p><button class="main s" data-go="addword">+ Add Word</button><button class="link" data-go="wordsback" style="width:100%;margin-top:8px">Close</button>`);
+}
+/* The Word Book: every word, newest day first, then the ones they already knew. */
+function drawBook() {
+  if (!$('book-list')) $('kids').innerHTML = topBar('Kids') + `<section class="ask book"><p class="count" id="book-count"></p><button class="big" data-go="addknown">+ Add Already Known</button><input id="book-find" type="search" autocomplete="off" autocapitalize="none" aria-label="Search the words" placeholder="Search the words" value="${esc(st.find)}"></section><div id="book-list"></div>`;
+  const all = allWords(), find = low(tidy(st.find)), list = all.filter(w => low(w.text).includes(find)), days = [...new Set(list.map(w => w.date))];
+  $('book-count').innerHTML = `<b>${comma(different(all))}</b>${different(all) === 1 ? 'word' : 'words'} learned so far`;
+  const year = d => d.slice(0, 4) === today().slice(0, 4) ? '' : ', ' + d.slice(0, 4);
+  $('book-list').innerHTML = days.map(d => { const these = list.filter(w => w.date === d);
+    return `<section class="wkcard${d ? '' : ' known'}"><header><b>${d ? dayTitle(d) + year(d) : 'Already Known'}</b>${these.length}</header><div class="wordlist">${these.map(wordRow).join('')}</div></section>`; }).join('')
+    || `<p class="note warn">${find ? 'No words match that.' : 'No words yet. Add one with New Word, or add the ones they already know here.'}</p>`;
+}
+let wd = null;   // the word being added or changed. from: 'day', 'known' or 'book'
+let how = {sign: false, spoken: true};   // starts the way the last word was added
+function drawWordForm() {
+  const was = wd.id && wordsOf(db.items[wd.id])[wd.i], known = wd.from === 'known', on = was || how;
+  const mark = (id, name) => `<button type="button" data-go="mark" id="w-${id}" aria-pressed="${!!on[id]}">${name}</button>`;
+  pop(`<h2>${TALK} ${was ? 'Edit Word' : known ? 'Add Already Known' : 'New Word'}</h2><p>${known ? 'Words they knew before this app. Add as many as you like.' : was && !was.date ? 'Already Known' : dayTitle(was ? was.date : kd.date)}</p>
+    <form data-more="word"><label for="w-text">What word? <em>*</em><input id="w-text" autocomplete="off" autocapitalize="words" enterkeyhint="done" maxlength="120" placeholder="Like Thank you" value="${esc(was?.text)}" aria-required="true"></label>
+    <div><b class="ways">How do they know it? Pick one or both.</b><div class="kind" role="group" aria-label="How they know it">${mark('sign', 'Signed')}${mark('spoken', 'Spoken')}</div></div>
+    <p class="err" id="m-err" role="alert"></p>${known ? `<p class="added" role="status">${wd.added.length ? `<b>Added:</b> ${wd.added.map(esc).join(', ')}` : ''}</p>` : ''}
+    <div class="two">${was ? '<button type="button" class="del" data-go="worddel">Delete</button>' : `<button type="button" class="pill" data-go="wordback">${known ? 'Done' : 'Cancel'}</button>`}<button class="main s">${was ? 'Save' : 'Add'}</button></div>${was ? '<button type="button" class="link" data-go="wordback">Cancel</button>' : ''}</form>`);
+  if (!was) $('w-text').focus();
+}
+const keep = (x, list) => put({...x, sign: list.filter(w => w.sign).map(w => w.text).join(', '), spoken: list.filter(w => w.spoken).map(w => w.text).join(', '), deleted: !list.length});
+function saveWord() {
+  const oops = text => { $('m-err').textContent = text; if (!cut($('w-text').value).length) $('w-text').focus(); };
+  const sign = $('w-sign').getAttribute('aria-pressed') === 'true', spoken = $('w-spoken').getAttribute('aria-pressed') === 'true';
+  const texts = [...new Map(cut($('w-text').value).map(t => [low(t), t])).values()];
+  if (!texts.length) return oops('Type a word.');
+  if (!sign && !spoken) return oops('Pick signed, spoken or both.');
+  if (wd.id) {
+    const x = db.items[wd.id], list = wordsOf(x);
+    list.splice(wd.i, 1, ...texts.map(text => ({text, sign, spoken}))); keep(x, list);
+    return wordDone();
+  }
+  how = {sign, spoken};
+  /* A word that's already there the same way isn't added twice: on that day for New Word, anywhere for Already Known. */
+  const there = wd.from === 'known' ? allWords() : dayWords(kd.date);
+  const fresh = texts.filter(t => !there.some(w => low(w.text) === low(t) && (w.sign || !sign) && (w.spoken || !spoken)));
+  if (!fresh.length) return oops(`${texts.join(', ')} ${texts.length > 1 ? 'are' : 'is'} already ${wd.from === 'known' ? 'in the Word Book' : 'on the list'}.`);
+  const make = text => ({id: newId(), type: 'known', sign: sign ? text : '', spoken: spoken ? text : ''});
+  if (wd.from === 'known') { fresh.forEach(t => put(make(t))); wd.added.push(...fresh); draw(); return drawWordForm(); }
+  const before = allDone(kd.date);
+  fresh.forEach(t => put({...make(t), id: `${kidId(kd.date, 'word')}-${newId()}`, type: 'kid', date: kd.date, what: 'word', note: ''}));
+  if (!party(before)) drawWords();
+  draw(); st.fresh = '';
+}
+function wordDone() { draw(); wd.from === 'day' && dayWords(kd.date).length ? drawWords() : go.wordback(); }
 
 /* ---------- Pop-ups ---------- */
 function pop(html) { $('pop').innerHTML = html; if (!$('pop').open) $('pop').showModal(); }
@@ -296,7 +366,7 @@ function drawWorkout() {
 
 /* ---------- Taps and typing ---------- */
 const go = {
-  start() { open('start'); }, weeks() { open(st.tab, true); },
+  start() { open('start'); }, weeks() { open(st.tab, true); }, book() { open('kids', false, true); },
   jump() { $(st.tab).querySelector('.wkcard.now').scrollIntoView({block: 'center', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth'}); },
   budget() { open('budget'); }, exercise() { open('exercise'); }, kids() { open('kids'); },
   move(b) { ed = {type: 'workout', date: b.dataset.day, move: b.dataset.move, name: '', mi: 0, mins: 0}; drawWorkout(); },
@@ -307,8 +377,16 @@ const go = {
   },
   quick(b) { $('m-mi').value = b.dataset.n; },
   delete() { put({...ed, deleted: true}); $('pop').close(); draw(); },
+  word(b) { wd = {id: b.dataset.id, i: +b.dataset.i, from: b.closest('#pop') ? 'day' : 'book'}; drawWordForm(); },
+  addword() { wd = {from: 'day'}; drawWordForm(); },
+  addknown() { wd = {from: 'known', added: []}; drawWordForm(); },
+  mark(b) { b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'); $('m-err').textContent = ''; },
+  worddel() { const x = db.items[wd.id]; keep(x, wordsOf(x).filter((w, i) => i !== wd.i)); wordDone(); },
+  wordback() { if (wd.from === 'day' && dayWords(kd.date).length) drawWords(); else if (wd.from === 'day') go.wordsback(); else $('pop').close(); },
+  wordsback() { if (kd.back) kidDay(kd.date); else $('pop').close(); },
   kidday(b) { kidDay(b.dataset.day); },
   kid(b) { kd = {date: b.dataset.day, what: b.dataset.what, back: b.closest('.choices') ? kd.back : !!b.closest('#pop')};
+    if (kd.what === 'word') return drawWords();
     if (!ASK[kd.what].simple) return drawKid();
     if (kid(kd.date, kd.what)) go.kidundo(); else checkOff({});
   },
@@ -325,11 +403,14 @@ document.addEventListener('click', e => {
   else if (e.target === $('pop')) $('pop').close();
   else if (window.DEMO && e.target.closest('[data-act=reset]')) loadDemo();   // Start Demo Over, on the Budgeting screen
 });
-document.addEventListener('input', e => { if (e.target.closest('#pop') && $('m-err')) $('m-err').textContent = ''; });
+document.addEventListener('input', e => {
+  if (e.target.id === 'book-find') { st.find = e.target.value; return drawBook(); }
+  if (e.target.closest('#pop') && $('m-err')) $('m-err').textContent = ''; });
 document.addEventListener('submit', e => {
   if (!e.target.dataset.more) return;
   e.preventDefault();
   if (e.target.dataset.more === 'kid') return saveKid();
+  if (e.target.dataset.more === 'word') return saveWord();
   const oops = (text, id) => { $('m-err').textContent = text; $(id).focus(); };
   const far = $('m-mi').value.replace(/\s/g, ''), time = $('m-mins').value.replace(/[,\s]/g, '');
   const dist = /^(\d{1,2}(\.\d*)?|\.\d+)$/.test(far) ? Math.round(parseFloat(far) * 100) : 0;
@@ -347,6 +428,7 @@ document.addEventListener('submit', e => {
    or column only needs adding here and the script never needs replacing. */
 const SHEETS = {
   workout: {tab: 'Exercise', row: x => ({Date: x.date, Workout: x.name, Miles: (x.mi || 0) / 100, Minutes: x.mins || ''})},
+  known: {tab: 'Kids', row: x => ({Date: '', Item: 'Already Known Word', 'Sign Language': x.sign || '', 'Spoken Words': x.spoken || '', Notes: ''})},
   kid: {tab: 'Kids', row: x => ({Date: x.date, Item: (inFaith(x.what) ? 'Faith: ' : '') + (ASK[x.what]?.name || x.what), 'Sign Language': x.sign || '', 'Spoken Words': x.spoken || '', Notes: x.note || ''})}
 };
 const backupLink = () => window.DEMO ? '' : budgetData().backup || '';
@@ -384,7 +466,7 @@ async function doSync() {   // 'ok', 'failed', or 'old' when the script in the s
 
 /* For Backup Data in app.js: how many things in each part are still waiting to be backed up. */
 const waiting = type => Object.keys(db.dirty).filter(id => db.items[id]?.type === type).length;
-window.Extra = {sync, draw, start: () => open('start'), waiting: () => [['Exercise', waiting('workout')], ['Kids', waiting('kid')]]};
+window.Extra = {sync, draw, start: () => open('start'), waiting: () => [['Exercise', waiting('workout')], ['Kids', waiting('kid') + waiting('known')]]};
 
 /* ---------- Start ---------- */
 function wake() {

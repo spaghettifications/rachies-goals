@@ -87,6 +87,19 @@ select:focus-visible{outline:3px solid var(--deep);outline-offset:2px}
 #fun span{display:block;animation:sway var(--s) ease-in-out infinite alternate}
 .yay{position:fixed;inset:0;z-index:9;overflow:hidden;pointer-events:none}
 .yay i{position:absolute;left:50%;top:45%;font-size:var(--z);font-style:normal;animation:yay 1.5s cubic-bezier(.15,.7,.4,1) both}
+/* Words */
+.bookbtn{display:flex;align-items:center;gap:12px;width:100%;min-height:72px;margin-top:14px;padding:8px 16px;border:3px solid #8f7ae6;border-radius:24px;background:#eee9ff;text-align:left;font-weight:800;font-size:20px;line-height:1.2;color:#35236f}
+.bookbtn i{font-style:normal;font-size:34px}.bookbtn small{display:block;font-size:15px;font-weight:600}
+.wordlist{display:grid;gap:8px;margin-top:10px}
+.word{display:flex;align-items:center;gap:6px;width:100%;min-height:48px;background:#dcedff;border-radius:16px;padding:6px 12px;text-align:left;color:#1b2b20}
+.word b{flex:1;font-size:18px;line-height:1.2;overflow-wrap:anywhere}
+.word span{background:#fff;border-radius:99px;padding:2px 10px;font-size:13px;font-weight:700}.word .signed{background:#5a45b8;color:#fff}
+.known .word{background:#eee9ff}
+.tip{margin:10px 0;text-align:center;font-size:15px;color:var(--soft)}
+.ways{display:block;font-size:16px;margin-bottom:6px}
+.added{font-size:16px;overflow-wrap:anywhere}.added:empty{display:none}
+.count{font-weight:700;font-size:18px}.count b{display:block;font-size:52px;line-height:1.05;color:#5a45b8}
+.book .big{margin:12px 0 10px}
 /* Sundays */
 .hammock{display:block}
 .cal .rest{background:#fff3d9}.cal .rest .hammock{width:98%;margin-top:8px}.cal .rest span{font-size:min(12px,3.1vw);line-height:1.15;margin-top:4px;color:#7a4517}
