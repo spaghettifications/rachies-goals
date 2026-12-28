@@ -5,7 +5,7 @@ const TROPHY = '<i class="trophy"></i>';   // turns and shines; the pictures are
 const PRIZES = {                    // on every finished week: picture, and what a screen reader says
   gold: [TROPHY, 'Gold trophy: everything within the goal'],      // Groceries and Other together at or under the goal
   silver: [TROPHY, 'Silver trophy: groceries within the goal'],   // only Groceries at or under the goal
-  over: ['<i class="sad"></i>', 'Groceries went over the goal']
+  over: ['<i class="sad"><s></s><s></s><s></s><s></s></i>', 'Groceries went over the goal']
 };
 const GOAL = 10000;                 // weekly grocery goal, in cents
 const STORES = ['Amazon', 'Costco', "Ridley's", 'Target', 'Walmart', 'WinCo'];   // always offered; stores she types are added to these
@@ -43,10 +43,10 @@ const weekName = w => {
 };
 const weekSpan = w => [w, plus(w, 6)].map(s => { const d = toDate(s); return d.toLocaleDateString('en-US', {month: 'short'}) + ' ' + ord(d.getDate()); }).join(' - ');
 const near = w => Math.abs(gap(w, weekOf(today()))) <= 7;   // this, last or next week
-function weekDates(w) {   // 'December 13th - 19th, 2026', naming the second month or year only when it changes
+function weekDates(w) {   // 'December 13th - 19th, 2026', naming the second month only when it changes, so it always fits on one line
   const a = toDate(w), b = toDate(plus(w, 6)), month = d => d.toLocaleDateString('en-US', {month: 'long'});
-  const newYear = a.getFullYear() !== b.getFullYear(), newMonth = a.getMonth() !== b.getMonth();
-  return `${month(a)} ${ord(a.getDate())}${newYear ? ', ' + a.getFullYear() : ''} - ${newMonth ? month(b) + ' ' : ''}${ord(b.getDate())}, ${b.getFullYear()}`;
+  const newMonth = a.getMonth() !== b.getMonth();
+  return `${month(a)} ${ord(a.getDate())} - ${newMonth ? month(b) + ' ' : ''}${ord(b.getDate())}, ${b.getFullYear()}`;
 }
 
 /* ---------- Saved data ---------- */
@@ -233,7 +233,7 @@ function drawAdd() {
     ${daysWithItems().filter(d => d !== st.day).map(foldedDay).join('')}`;
 }
 
-let seen = null;
+let seen = null, lit = null;
 function drawWeeks() {
   /* Newest first, starting with next week. Anything saved further ahead stays saved and shows up when its week gets close. */
   const now = weekOf(today());
@@ -241,7 +241,7 @@ function drawWeeks() {
   for (let w = plus(now, 7); w >= FIRST_WEEK; w = plus(w, -7)) {
     const s = weekSums(w), prize = w < now && s.n > 0 ? (s.t <= GOAL ? 'gold' : s.g <= GOAL ? 'silver' : 'over') : '';
     const long = [s.g, s.o, s.t].some(c => c >= 100000) ? ' long' : '';
-    html += `<button class="week${w === now ? ' now' : w > now ? ' next' : ''}${prize ? ' ' + prize : ''}" data-act="week" data-week="${w}">
+    html += `<button class="week${w === now ? ' now' : w > now ? ' next' : ''}${prize ? ' ' + prize : ''}" data-act="week" data-week="${w}">${prize === 'gold' || prize === 'silver' ? '<span class="shine"><u></u><u></u><u></u></span>' : ''}
       <div class="tags"><em class="${w < now ? 'ago' : ''}">${weekName(w)}</em>${prize ? `<span class="prize" role="img" aria-label="${PRIZES[prize][1]}">${PRIZES[prize][0]}</span>` : ''}</div>
       <div class="mo">${weekDates(w)}</div>
       <div class="nums${long}"><div><b><i style="background:${colour(s.g)}">${money(s.g)}</i></b><span>Groceries</span></div><div><b>${money(s.o)}</b><span>Other</span></div><div><b>${money(s.t)}</b><span>Total</span></div></div></button>`;
@@ -251,6 +251,9 @@ function drawWeeks() {
   seen?.disconnect();
   seen = new IntersectionObserver(([e]) => { if ($('jump')) $('jump').hidden = e.isIntersecting || st.view !== 'weeks'; });
   seen.observe(here);
+  lit?.disconnect();
+  lit = new IntersectionObserver(list => list.forEach(e => e.target.classList.toggle('lit', e.isIntersecting)), {rootMargin: '80px'});
+  $('weeks').querySelectorAll('.week').forEach(w => lit.observe(w));
 }
 
 /* ---------- Pop-ups ---------- */
