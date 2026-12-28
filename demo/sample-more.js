@@ -12,7 +12,7 @@ DEMO.workouts = () => {
   add(0, O('Dancing', 20, 15));
   return all;
 };
-/* Most days have all four, some miss one, and today starts with only New Word done. */
+/* Most days have all four, some miss one, and today starts with only Speech done. */
 DEMO.kids = () => {
   const all = {};
   const day = back => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - back); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };

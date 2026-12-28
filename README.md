@@ -13,7 +13,7 @@ The opening screen and Exercise are in `more.js` and `more.css`, with sample dat
 
 ## Kids
 
-Faith, New Word, Writing and Outside, every day but Sunday, which is a rest day here and in Exercise. Writing started on December 28, 2026, so days before that don't ask for it. It is also in `more.js`, with its list at the top. Any one of the four Faith choices clears Faith. New Word takes as many words a day as she likes, and the Word Book lists every one, along with words they already knew.
+Faith, Speech, Writing and Outside, every day but Sunday, which is a rest day here and in Exercise. Writing started on December 28, 2026, so days before that don't ask for it. It is also in `more.js`, with its list at the top. Any one of the four Faith choices clears Faith. Speech takes as many words a day as she likes, and its Word Book lists every one, along with words they already knew.
 
 ## Backing up Exercise and Kids
 
