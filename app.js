@@ -166,20 +166,40 @@ function draw() {
 }
 function go(view) { st.view = view; draw(); if (view !== 'weeks') scrollTo(0, 0); }
 
+/* The two big faces: groceries alone race for the silver trophy, everything together for the gold.
+   All of it follows the current total, so taking an item off can win a trophy back. */
+const METERS = [['silver', 'Groceries Only', 'g'], ['gold', 'Everything', 't']];
+const CROSS = '<svg class="cross" viewBox="0 0 100 100" aria-hidden="true"><path d="M16 16 84 84M84 16 16 84" stroke="#fff" stroke-width="25" stroke-linecap="round"/><path d="M16 16 84 84M84 16 16 84" stroke="#e8101f" stroke-width="16" stroke-linecap="round"/></svg>';
+function meterNote(prize, silver, gold, past) {
+  if (prize === 'gold') return gold ? (past ? 'You won gold!' : '$100 or less wins gold') : past ? 'Missed gold' : 'Gold is out of reach';
+  if (!silver) return past ? 'Missed silver' : 'Silver is out of reach';
+  return gold ? (past ? 'Under $100 too!' : '$100 or less wins silver') : past ? 'You won silver!' : 'You can still win silver!';
+}
+function drawMeters(w) {
+  const silver = w.g <= GOAL, gold = w.t <= GOAL, past = st.week < weekOf(today()) && w.n > 0, box = $('duo');
+  if (!box.firstChild) box.innerHTML = METERS.map(([prize, name]) => `<div class="meter ${prize}"><div class="cup">${TROPHY}</div><h2>${name}</h2><p></p><svg class="ring" viewBox="0 0 200 200" role="img"></svg><b></b></div>`).join('');
+  METERS.forEach(([prize, , key], i) => {
+    const m = box.children[i], cents = w[key], out = cents > GOAL, cup = m.querySelector('.cup');
+    m.style.setProperty('--c', colour(cents));
+    if (m.classList.toggle('out', out) !== !!cup.querySelector('.cross')) out ? cup.insertAdjacentHTML('beforeend', CROSS) : cup.querySelector('.cross').remove();
+    m.querySelector('p').textContent = meterNote(prize, silver, gold, past);
+    m.querySelector('p').classList.toggle('go', !out && (!gold || past));
+    m.querySelector('b').innerHTML = `${money(Math.abs(GOAL - cents))}<small>${out ? 'over' : 'left'}</small>`;
+    drawRing(m.querySelector('.ring'), cents);
+  });
+  $('lost').hidden = silver;
+  if (silver) $('lost').innerHTML = '';
+  else $('lost').innerHTML = `${PRIZES.over[0]}<p><b>Boo-hoo! Both trophies got away.</b>${isNow() ? 'A fresh start comes Sunday.' : ''}</p>`;
+}
+
 function drawHome() {
-  const w = weekSums(st.week), d = sums(today(), today()), now = isNow();
+  const w = weekSums(st.week), now = isNow();
   $('demo').hidden = !window.DEMO;
   $('demo').innerHTML = window.DEMO ? `Demo<button class="link" data-act="sky">Sky: ${Weather.previewName()}</button><button class="link" data-act="reset">Start Demo Over</button>` : '';
   $('add-item').textContent = '+ Add Item For ' + (near(st.week) ? weekName(st.week) : weekSpan(st.week));
   $('past').hidden = now;
   $('past').innerHTML = now ? '' : `<div><b>${weekName(st.week)}</b>${shortDate(st.week)} to ${shortDate(plus(st.week, 6))}</div><button class="pill" data-act="thisweek">This Week</button>`;
-  $('sums').className = 'sums' + (now ? '' : ' one') + (w.t >= 100000 ? ' long' : '');
-  $('sums').innerHTML = `<span></span><span class="d">Today</span><span>${now ? 'This Week' : 'Whole Week'}</span>` +
-    [['Groceries', 'g'], ['Other', 'o'], ['Total', 't']].map(([n, k]) => `<h2>${n}</h2><b class="${k} d">${money(d[k])}</b><b>${k === 'g' ? `<i>${money(w[k])}</i>` : money(w[k])}</b>`).join('');
-  const [a, b] = leftText(w.g);
-  $('left').innerHTML = `<b>${a}</b>${b}`;
-  $('home').classList.toggle('other', !now);
-  drawRing($('ring'), w.g);
+  drawMeters(w);
   $('pastlist').innerHTML = now ? '' : daysWithItems().map(x => daySection(x)).join('');
   const late = db.backup && db.waiting && Date.now() - db.waiting > 2 * 864e5;
   $('warn').hidden = !(saveFailed || late);
@@ -341,14 +361,13 @@ const forms = {
     const c = cents(st.amount);
     if (!c) { st.err = NEED; draw(); $('amount').focus(); return; }
     const e = {id: newId(), date: st.day, store: st.store, kind: st.kind, name: tidy(st.name), cents: c};
-    change([e]);
-    st.amount = st.name = st.err = ''; st.kind = 'g'; draw(); $('amount').focus();
+    change([e]); acts.home();   // straight back to the two faces
   },
   tax() {
     const c = cents(st.tax);
     if (!c) { st.err = 'Type the tax amount, like 2.15.'; draw(); $('tax').focus(); return; }
     change([{id: newId(), date: st.day, store: st.store, kind: 't', name: '', cents: c}]);
-    st.taxOpen = false; st.tax = st.err = ''; draw();
+    acts.home();
   },
   edit() {
     const c = cents($('eamount').value), was = db.entries[ed.id];
