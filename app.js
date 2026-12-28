@@ -1,7 +1,11 @@
 'use strict';
 {
 /* ---------- Easy things to change ---------- */
-const PRIZE = '🏆💪';               // on every finished week at or under the goal
+const PRIZES = {                    // on every finished week: picture, and what a screen reader says
+  gold: ['🥇💪', 'Gold medal: everything within the goal'],      // Groceries and Other together at or under the goal
+  silver: ['🥈💪', 'Silver medal: groceries within the goal'],   // only Groceries at or under the goal
+  over: ['😅', 'Groceries went over the goal']
+};
 const GOAL = 10000;                 // weekly grocery goal, in cents
 const STORES = ['Amazon', 'Costco', "Ridley's", 'Target', 'Walmart', 'WinCo'];   // always offered; stores she types are added to these
 const FIRST_WEEK = window.DEMO?.firstWeek || '2026-11-29';    // a Sunday
@@ -233,10 +237,10 @@ function drawWeeks() {
   const now = weekOf(today()), last = plus(now, 7 * 52);
   let html = '';
   for (let w = FIRST_WEEK; w <= last; w = plus(w, 7)) {
-    const s = weekSums(w), win = w < now && s.n > 0 && s.g <= GOAL;
+    const s = weekSums(w), prize = w < now && s.n > 0 ? (s.t <= GOAL ? 'gold' : s.g <= GOAL ? 'silver' : 'over') : '';
     const long = [s.g, s.o, s.t].some(c => c >= 100000) ? ' long' : '';
-    html += `<button class="week${w === now ? ' now' : w > now ? ' next' : ''}${win ? ' win' : ''}" data-act="week" data-week="${w}">
-      ${w <= now ? `<div class="tags"><em class="${w < now ? 'ago' : ''}">${weekName(w)}</em>${win ? `<span class="prize" role="img" aria-label="Made the goal">${PRIZE}</span>` : ''}</div>` : ''}
+    html += `<button class="week${w === now ? ' now' : w > now ? ' next' : ''}${prize ? ' ' + prize : ''}" data-act="week" data-week="${w}">
+      ${w <= now ? `<div class="tags"><em class="${w < now ? 'ago' : ''}">${weekName(w)}</em>${prize ? `<span class="prize" role="img" aria-label="${PRIZES[prize][1]}">${PRIZES[prize][0]}</span>` : ''}</div>` : ''}
       <div class="mo">${weekDates(w)}</div>
       <div class="nums${long}"><div><b><i style="background:${colour(s.g)}">${money(s.g)}</i></b><span>Groceries</span></div><div><b>${money(s.o)}</b><span>Other</span></div><div><b>${money(s.t)}</b><span>Total</span></div></div></button>`;
   }
