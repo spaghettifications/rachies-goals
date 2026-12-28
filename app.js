@@ -187,9 +187,16 @@ function drawMeters(w) {
     m.querySelector('b').innerHTML = `${money(Math.abs(GOAL - cents))}<small>${out ? 'over' : 'left'}</small>`;
     drawRing(m.querySelector('.ring'), cents);
   });
-  $('lost').hidden = silver;
-  if (silver) $('lost').innerHTML = '';
-  else $('lost').innerHTML = `${PRIZES.over[0]}<p><b>Boo-hoo! Both trophies got away.</b>${isNow() ? 'A fresh start comes Sunday.' : ''}</p>`;
+  /* The card opens and closes in app.css, and the faces stay centered in whatever room is left.
+     It only moves when this week's items change, not when she looks at another week. */
+  const lost = $('lost'), still = lost.dataset.week !== st.week;
+  lost.dataset.week = st.week;
+  lost.classList.toggle('still', still);
+  lost.getBoundingClientRect();   // starts from how it last looked, even if that was before the add screen
+  if (!silver) lost.innerHTML = lost.innerHTML || `<div><section>${PRIZES.over[0]}<p></p></section></div>`;
+  if (!silver) lost.querySelector('p').innerHTML = `<b>Boo-hoo! Both trophies got away.</b>${isNow() ? 'A fresh start comes Sunday.' : ''}`;
+  lost.getBoundingClientRect();
+  lost.classList.toggle('on', !silver);
 }
 
 function drawHome() {

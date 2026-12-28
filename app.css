@@ -145,7 +145,7 @@ dialog h2{font-size:22px}
 input{scroll-margin:200px 0 90px}
 .days{margin-top:12px}
 /* The two big faces on the Budgeting screen, each with the trophy it can win. */
-#duo{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+#duo{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:auto;padding-top:14px}   /* auto here and on .foot keeps it in the middle */
 .meter{display:flex;flex-direction:column;align-items:center;text-align:center;background:var(--card);border-radius:26px;padding:12px 8px 14px}
 .meter .cup{--w:min(84px,21vw);position:relative}.meter .trophy{display:block;margin:0}
 .meter h2{font-size:min(20px,5vw);font-weight:800;line-height:1.2;margin:8px 0 2px;white-space:nowrap}
@@ -158,8 +158,15 @@ input{scroll-margin:200px 0 90px}
 .out .trophy{opacity:.55;animation-play-state:paused}.out .trophy::before,.out .trophy::after{display:none}
 .cross{position:absolute;inset:-2% -4%;width:108%;animation:stamp .45s cubic-bezier(.3,1.7,.5,1)}
 @keyframes stamp{from{transform:scale(2.4);opacity:0}}
-#lost{display:flex;align-items:center;justify-content:center;gap:14px;background:#e3d3fb;border:3px solid #a884e0;border-radius:26px;margin-top:12px;padding:10px 16px 0;color:#2b1a47;font-size:16px}
-#lost .sad{--k:1.8;margin:0}#lost p{padding-bottom:10px}#lost b{display:block;font-size:20px;line-height:1.2;margin-bottom:4px}
+/* Opening this card pushes the faces up from the middle; closing it lets them settle back. */
+#lost{display:grid;grid-template-rows:0fr;visibility:hidden;transition:grid-template-rows .7s cubic-bezier(.4,0,.2,1),visibility 0s .7s}
+#lost>div{min-height:0;overflow:hidden}
+#lost section{display:flex;align-items:center;justify-content:center;gap:14px;background:#e3d3fb;border:3px solid #a884e0;border-radius:26px;margin-top:12px;padding:10px 16px 0;color:#2b1a47;font-size:16px;opacity:0;transform:translateY(24px) scale(.94);transition:opacity .4s,transform .7s cubic-bezier(.4,0,.2,1)}
+/* Opening waits a moment, so she first sees the face turn and the red X land. */
+#lost.on{grid-template-rows:1fr;visibility:visible;transition-delay:.5s,0s}
+#lost.on section{opacity:1;transform:none;transition-duration:.6s,.7s;transition-delay:.7s,.5s}
+#lost.still,#lost.still section{transition:none}
+#lost .sad{--k:1.8;margin:0;align-self:flex-end}#lost p{padding-bottom:10px}#lost b{display:block;font-size:20px;line-height:1.2;margin-bottom:4px}
 #home .foot{padding-top:14px}
 /* ---------- Sky ---------- */
 #sky{position:fixed;inset:0;z-index:-2;overflow:hidden;pointer-events:none}
